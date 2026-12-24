@@ -6,21 +6,102 @@ import { Badge, ProgressBar, SectionHeader, SurfaceCard } from '@/components';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
 import { WEEKLY_ACTIVITY } from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
-import { useAppTheme, useChallengeStore } from '@/stores';
+import { learningService } from '@/services';
+import { useAppTheme, useChallengeStore, useLibraryStore } from '@/stores';
+import type { SymbolName } from '@/types';
 import { clampProgress, formatNumber, formatStreak } from '@/utils';
 
 const MAX_BAR_XP = Math.max(...WEEKLY_ACTIVITY.map((entry) => entry.xp));
 
 export function ProgressScreen() {
   const { colors: theme } = useAppTheme();
-  const { totalPoints, streakDays, achievements, completedChallengeCount } = useChallengeStore();
+  const {
+    totalPoints,
+    streakDays,
+    totalQuizzesTaken,
+    questionsAnswered,
+    correctAnswers,
+    incorrectAnswers,
+    accuracyPercent,
+    achievements,
+  } = useChallengeStore();
+  const { completedTopicIds } = useLibraryStore();
   const { horizontalPadding, sectionGap } = useResponsive();
   const insets = useSafeAreaInsets();
   const { categories, userStats } = useQuizzes();
 
-  const totalCompleted = categories.reduce((sum, cat) => sum + cat.completedQuizzes, 0);
-  const totalQuizzes = categories.reduce((sum, cat) => sum + cat.totalQuizzes, 0);
-  const overallProgress = clampProgress(totalCompleted, totalQuizzes);
+  const totalTopicsCount = learningService.getAllTopics().length;
+  const completedTopicsCount = completedTopicIds.length;
+  const topicCompletionRatio = clampProgress(completedTopicsCount, totalTopicsCount);
+
+  const metricCards: {
+    id: string;
+    label: string;
+    value: string;
+    sublabel: string;
+    icon: SymbolName;
+    tint: string;
+    muted: string;
+  }[] = [
+    {
+      id: 'total-quizzes',
+      label: 'Total Quizzes',
+      value: formatNumber(totalQuizzesTaken),
+      sublabel: 'Attempts completed',
+      icon: { ios: 'questionmark.circle.fill', android: 'quiz', web: 'quiz' },
+      tint: theme.primary,
+      muted: theme.primaryMuted,
+    },
+    {
+      id: 'questions-answered',
+      label: 'Questions Answered',
+      value: formatNumber(questionsAnswered),
+      sublabel: 'Across all quizzes',
+      icon: { ios: 'list.bullet.rectangle', android: 'fact_check', web: 'fact_check' },
+      tint: theme.info,
+      muted: theme.infoMuted,
+    },
+    {
+      id: 'correct-answers',
+      label: 'Correct Answers',
+      value: formatNumber(correctAnswers),
+      sublabel: 'Right responses',
+      icon: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' },
+      tint: theme.accent,
+      muted: theme.accentMuted,
+    },
+    {
+      id: 'incorrect-answers',
+      label: 'Incorrect Answers',
+      value: formatNumber(incorrectAnswers),
+      sublabel: 'Missed responses',
+      icon: { ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' },
+      tint: theme.danger,
+      muted: theme.dangerMuted,
+    },
+    {
+      id: 'completed-topics',
+      label: 'Completed Topics',
+      value: `${completedTopicsCount}/${totalTopicsCount}`,
+      sublabel: `${Math.round(topicCompletionRatio * 100)}% read`,
+      icon: { ios: 'book.fill', android: 'auto_stories', web: 'auto_stories' },
+      tint: theme.primary,
+      muted: theme.primaryMuted,
+    },
+    {
+      id: 'learning-streak',
+      label: 'Learning Streak',
+      value: formatStreak(streakDays),
+      sublabel: 'Consecutive days',
+      icon: {
+        ios: 'flame.fill',
+        android: 'local_fire_department',
+        web: 'local_fire_department',
+      },
+      tint: theme.warning,
+      muted: theme.warningMuted,
+    },
+  ];
 
   const bottomPadding =
     (Platform.OS === 'web' ? 96 : insets.bottom + BottomTabInset) + Spacing.four;
@@ -39,45 +120,88 @@ export function ProgressScreen() {
         showsVerticalScrollIndicator={false}>
         <View style={[styles.inner, { gap: sectionGap }]}>
           <View style={styles.header}>
-            <Text style={[styles.overline, { color: theme.primary }]}>ANALYTICS & STREAKS</Text>
-            <Text style={[styles.title, { color: theme.text }]}>Progress</Text>
+            <Text style={[styles.overline, { color: theme.primary }]}>
+              ANALYTICS & PERFORMANCE
+            </Text>
+            <Text style={[styles.title, { color: theme.text }]}>Progress Dashboard</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Track your weekly momentum, topic mastery, and earned milestones.
+              Live overview of your quiz accuracy, points, completed topics, and daily streak.
             </Text>
           </View>
 
-          {/* Summary Row */}
-          <View style={styles.statsRow}>
-            <SurfaceCard style={styles.statCard}>
-              <Text style={[styles.statValue, { color: theme.warning }]}>
-                {formatStreak(streakDays)}
-              </Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Streak</Text>
-            </SurfaceCard>
-            <SurfaceCard style={styles.statCard}>
-              <Text style={[styles.statValue, { color: theme.primary }]}>
-                {formatNumber(totalPoints)}
-              </Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Total Points</Text>
-            </SurfaceCard>
-            <SurfaceCard style={styles.statCard}>
-              <Text style={[styles.statValue, { color: theme.accent }]}>
-                {completedChallengeCount}
-              </Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Challenges</Text>
-            </SurfaceCard>
+          {/* Top Summary Strip: Accuracy, Total Points, Streak */}
+          <SurfaceCard variant="elevated" style={styles.heroSummaryCard}>
+            <View style={styles.heroMetricsRow}>
+              <View style={styles.heroMetricCell}>
+                <Text style={[styles.heroMetricValue, { color: theme.accent }]}>
+                  {accuracyPercent}%
+                </Text>
+                <Text style={[styles.heroMetricLabel, { color: theme.textMuted }]}>
+                  Accuracy
+                </Text>
+              </View>
+              <View style={[styles.heroDivider, { backgroundColor: theme.cardBorder }]} />
+              <View style={styles.heroMetricCell}>
+                <Text style={[styles.heroMetricValue, { color: theme.primary }]}>
+                  {formatNumber(totalPoints)}
+                </Text>
+                <Text style={[styles.heroMetricLabel, { color: theme.textMuted }]}>
+                  Total Points
+                </Text>
+              </View>
+              <View style={[styles.heroDivider, { backgroundColor: theme.cardBorder }]} />
+              <View style={styles.heroMetricCell}>
+                <Text style={[styles.heroMetricValue, { color: theme.warning }]}>
+                  {formatStreak(streakDays)}
+                </Text>
+                <Text style={[styles.heroMetricLabel, { color: theme.textMuted }]}>Streak</Text>
+              </View>
+            </View>
+            <View style={styles.accuracyBarBlock}>
+              <View style={styles.accuracyHeader}>
+                <Text style={[styles.accuracyLabel, { color: theme.textSecondary }]}>
+                  Overall Accuracy
+                </Text>
+                <Badge label={`Level ${userStats.level}`} variant="primary" />
+              </View>
+              <ProgressBar progress={accuracyPercent / 100} color={theme.accent} height={8} />
+            </View>
+          </SurfaceCard>
+
+          {/* 6-Card Breakdown Grid */}
+          <View style={styles.sectionBlock}>
+            <SectionHeader
+              title="Performance Breakdown"
+              subtitle="Updated automatically after every quiz & lesson"
+            />
+            <View style={styles.metricsGrid}>
+              {metricCards.map((item) => (
+                <SurfaceCard key={item.id} style={styles.metricCard}>
+                  <View style={[styles.metricIcon, { backgroundColor: item.muted }]}>
+                    <SymbolView name={item.icon} size={18} tintColor={item.tint} />
+                  </View>
+                  <Text style={[styles.metricValue, { color: theme.text }]}>{item.value}</Text>
+                  <Text style={[styles.metricTitle, { color: theme.textSecondary }]}>
+                    {item.label}
+                  </Text>
+                  <Text style={[styles.metricSub, { color: theme.textMuted }]}>
+                    {item.sublabel}
+                  </Text>
+                </SurfaceCard>
+              ))}
+            </View>
           </View>
 
           {/* Weekly Activity Chart */}
           <SurfaceCard style={styles.chartCard}>
             <View style={styles.chartHeader}>
               <View>
-                <Text style={[styles.cardTitle, { color: theme.text }]}>Weekly XP</Text>
+                <Text style={[styles.cardTitle, { color: theme.text }]}>Weekly Points</Text>
                 <Text style={[styles.cardCaption, { color: theme.textMuted }]}>
                   {WEEKLY_ACTIVITY.reduce((sum, item) => sum + item.xp, 0)} XP earned this week
                 </Text>
               </View>
-              <Badge label={`Level ${userStats.level}`} variant="primary" />
+              <Badge label="Last 7 days" variant="neutral" />
             </View>
             <View style={styles.barsRow}>
               {WEEKLY_ACTIVITY.map((entry) => {
@@ -103,15 +227,20 @@ export function ProgressScreen() {
             </View>
           </SurfaceCard>
 
-          {/* Topic Mastery */}
+          {/* Topic Mastery by Category */}
           <View style={styles.sectionBlock}>
             <SectionHeader
-              title="Topic Mastery"
-              subtitle={`${totalCompleted} of ${totalQuizzes} quizzes completed (${Math.round(overallProgress * 100)}%)`}
+              title="Category Mastery"
+              subtitle="Completed topics across all 10 cultural subjects"
             />
             <SurfaceCard style={styles.masteryCard}>
               {categories.map((cat, index) => {
-                const ratio = clampProgress(cat.completedQuizzes, cat.totalQuizzes);
+                const catTopics = learningService.getTopicsByCategory(cat.id);
+                const doneCount = catTopics.filter((t) =>
+                  completedTopicIds.includes(t.id),
+                ).length;
+                const ratio = clampProgress(doneCount, catTopics.length);
+
                 return (
                   <View
                     key={cat.id}
@@ -125,7 +254,7 @@ export function ProgressScreen() {
                     <View style={styles.masteryTop}>
                       <Text style={[styles.masteryName, { color: theme.text }]}>{cat.name}</Text>
                       <Text style={[styles.masteryCount, { color: theme.textMuted }]}>
-                        {Math.round(ratio * 100)}%
+                        {doneCount}/{catTopics.length} topics
                       </Text>
                     </View>
                     <ProgressBar progress={ratio} color={cat.tint} height={7} />
@@ -135,9 +264,12 @@ export function ProgressScreen() {
             </SurfaceCard>
           </View>
 
-          {/* Achievements */}
+          {/* Achievement Badges */}
           <View style={styles.sectionBlock}>
-            <SectionHeader title="Achievement Badges" subtitle="Unlock rewards as you complete challenges" />
+            <SectionHeader
+              title="Achievement Badges"
+              subtitle="Unlock rewards as you complete challenges"
+            />
             <View style={styles.badgeList}>
               {achievements.map((item) => (
                 <SurfaceCard key={item.id} style={styles.achievementCard}>
@@ -201,22 +333,73 @@ const styles = StyleSheet.create({
   subtitle: {
     ...Typography.body,
   },
-  statsRow: {
-    flexDirection: 'row',
-    gap: Spacing.twoHalf,
+  heroSummaryCard: {
+    gap: Spacing.three,
+    padding: Spacing.threeHalf,
   },
-  statCard: {
+  heroMetricsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  heroMetricCell: {
     flex: 1,
     alignItems: 'center',
-    gap: Spacing.half,
-    paddingVertical: Spacing.three,
+    gap: 2,
   },
-  statValue: {
+  heroMetricValue: {
     ...Typography.heading,
-    fontSize: 21,
+    fontSize: 22,
   },
-  statLabel: {
+  heroMetricLabel: {
     ...Typography.caption,
+  },
+  heroDivider: {
+    width: 1,
+    height: 30,
+  },
+  accuracyBarBlock: {
+    gap: Spacing.oneHalf,
+  },
+  accuracyHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  accuracyLabel: {
+    ...Typography.caption,
+    fontWeight: '600',
+  },
+  metricsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  metricCard: {
+    width: '48.5%',
+    flexGrow: 1,
+    minWidth: 150,
+    gap: Spacing.one,
+    padding: Spacing.three,
+  },
+  metricIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  metricValue: {
+    ...Typography.heading,
+    fontSize: 22,
+  },
+  metricTitle: {
+    ...Typography.bodyMedium,
+    fontSize: 13.5,
+  },
+  metricSub: {
+    ...Typography.caption,
+    fontSize: 11.5,
   },
   chartCard: {
     gap: Spacing.threeHalf,

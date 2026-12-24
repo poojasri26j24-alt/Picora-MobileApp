@@ -41,7 +41,8 @@ export function QuizSessionScreen({
   rewardXp,
 }: QuizSessionScreenProps) {
   const { colors: theme, isDark } = useAppTheme();
-  const { recordChallengeCompletion, awardStandardQuizPoints } = useChallengeStore();
+  const { recordChallengeCompletion, awardStandardQuizPoints, recordQuizOutcome } =
+    useChallengeStore();
   const { horizontalPadding, sectionGap } = useResponsive();
   const insets = useSafeAreaInsets();
 
@@ -121,14 +122,22 @@ export function QuizSessionScreen({
 
   const handleFinishQuiz = useCallback(() => {
     let correct = 0;
+    let incorrect = 0;
     for (const q of questions) {
-      if (answers[q.id] === q.correctIndex) {
-        correct += 1;
+      const chosen = answers[q.id];
+      if (chosen !== undefined) {
+        if (chosen === q.correctIndex) {
+          correct += 1;
+        } else {
+          incorrect += 1;
+        }
       }
     }
     const finalElapsed = timeLimitSeconds
       ? Math.min(elapsedSeconds, timeLimitSeconds)
       : elapsedSeconds;
+
+    recordQuizOutcome({ correct, incorrect });
 
     let finalXp = xpEarned;
     let isDuplicate = false;
@@ -168,6 +177,7 @@ export function QuizSessionScreen({
     elapsedSeconds,
     questions,
     recordChallengeCompletion,
+    recordQuizOutcome,
     rewardXp,
     timeLimitSeconds,
     topicId,

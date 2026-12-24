@@ -23,9 +23,19 @@ export type CompleteChallengeResult = {
   duplicateBlocked: boolean;
 };
 
+export type QuizOutcomeInput = {
+  correct: number;
+  incorrect: number;
+};
+
 type ChallengeStoreContextValue = {
   totalPoints: number;
   streakDays: number;
+  totalQuizzesTaken: number;
+  questionsAnswered: number;
+  correctAnswers: number;
+  incorrectAnswers: number;
+  accuracyPercent: number;
   completedChallenges: Record<string, CompletedChallengeRecord>;
   completedChallengeCount: number;
   achievements: AchievementBadge[];
@@ -33,6 +43,7 @@ type ChallengeStoreContextValue = {
   getCompletedChallenge: (challengeId: string) => CompletedChallengeRecord | undefined;
   recordChallengeCompletion: (input: CompleteChallengeInput) => CompleteChallengeResult;
   awardStandardQuizPoints: (xp: number) => void;
+  recordQuizOutcome: (outcome: QuizOutcomeInput) => void;
 };
 
 const ChallengeStoreContext = createContext<ChallengeStoreContextValue | null>(null);
@@ -40,9 +51,18 @@ const ChallengeStoreContext = createContext<ChallengeStoreContextValue | null>(n
 export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
   const [totalPoints, setTotalPoints] = useState<number>(USER_STATS.totalXp);
   const [streakDays, setStreakDays] = useState<number>(USER_STATS.streakDays);
+  const [totalQuizzesTaken, setTotalQuizzesTaken] = useState<number>(12);
+  const [correctAnswers, setCorrectAnswers] = useState<number>(106);
+  const [incorrectAnswers, setIncorrectAnswers] = useState<number>(14);
   const [completedChallenges, setCompletedChallenges] = useState<
     Record<string, CompletedChallengeRecord>
   >({});
+
+  const questionsAnswered = correctAnswers + incorrectAnswers;
+  const accuracyPercent =
+    questionsAnswered > 0
+      ? Math.round((correctAnswers / questionsAnswered) * 100)
+      : USER_STATS.accuracyPercent;
 
   const isChallengeCompleted = useCallback(
     (challengeId: string) => completedChallenges[challengeId] !== undefined,
@@ -54,14 +74,19 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
     [completedChallenges],
   );
 
+  const recordQuizOutcome = useCallback((outcome: QuizOutcomeInput) => {
+    setTotalQuizzesTaken((prev) => prev + 1);
+    setCorrectAnswers((prev) => prev + Math.max(0, outcome.correct));
+    setIncorrectAnswers((prev) => prev + Math.max(0, outcome.incorrect));
+  }, []);
+
   const recordChallengeCompletion = useCallback(
     (input: CompleteChallengeInput): CompleteChallengeResult => {
-      // Prevent duplicate rewards if this challenge was already completed
       if (completedChallenges[input.challengeId]) {
         return { xpAwarded: 0, duplicateBlocked: true };
       }
 
-      const accuracyPercent =
+      const accuracy =
         input.totalQuestions > 0
           ? Math.round((input.score / input.totalQuestions) * 100)
           : 0;
@@ -70,7 +95,7 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
         challengeId: input.challengeId,
         score: input.score,
         totalQuestions: input.totalQuestions,
-        accuracyPercent,
+        accuracyPercent: accuracy,
         xpAwarded: input.baseXpReward,
         timeTakenSeconds: input.timeTakenSeconds,
         completedAt: new Date().toISOString(),
@@ -142,7 +167,7 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
         },
         tintKey: 'accent',
         mutedKey: 'accentMuted',
-        unlocked: hasHighAccuracy || USER_STATS.accuracyPercent >= 85,
+        unlocked: hasHighAccuracy || accuracyPercent >= 85,
         progressLabel: hasHighAccuracy ? 'Unlocked' : '80%+ needed',
       },
       {
@@ -160,12 +185,23 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
         progressLabel: `${Math.min(completedChallengeCount, 3)}/3 done`,
       },
     ];
-  }, [completedChallengeCount, completedChallenges, isChallengeCompleted, streakDays]);
+  }, [
+    accuracyPercent,
+    completedChallengeCount,
+    completedChallenges,
+    isChallengeCompleted,
+    streakDays,
+  ]);
 
   const value = useMemo<ChallengeStoreContextValue>(
     () => ({
       totalPoints,
       streakDays,
+      totalQuizzesTaken,
+      questionsAnswered,
+      correctAnswers,
+      incorrectAnswers,
+      accuracyPercent,
       completedChallenges,
       completedChallengeCount,
       achievements,
@@ -173,10 +209,16 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
       getCompletedChallenge,
       recordChallengeCompletion,
       awardStandardQuizPoints,
+      recordQuizOutcome,
     }),
     [
       totalPoints,
       streakDays,
+      totalQuizzesTaken,
+      questionsAnswered,
+      correctAnswers,
+      incorrectAnswers,
+      accuracyPercent,
       completedChallenges,
       completedChallengeCount,
       achievements,
@@ -184,6 +226,7 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
       getCompletedChallenge,
       recordChallengeCompletion,
       awardStandardQuizPoints,
+      recordQuizOutcome,
     ],
   );
 

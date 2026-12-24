@@ -42,7 +42,7 @@ const MAX_WEEKLY_XP = Math.max(...WEEKLY_ACTIVITY.map((entry) => entry.xp));
 
 export function HomeScreen() {
   const { colors: theme, isDark } = useAppTheme();
-  const { totalPoints, streakDays, isChallengeCompleted } = useChallengeStore();
+  const { totalPoints, streakDays, accuracyPercent, isChallengeCompleted } = useChallengeStore();
   const { horizontalPadding, categoryColumns, sectionGap, isTablet } = useResponsive();
   const insets = useSafeAreaInsets();
   const {
@@ -168,7 +168,7 @@ export function HomeScreen() {
                 />
               </View>
               <Text style={[styles.statValue, { color: theme.text }]}>
-                {userStats.accuracyPercent}%
+                {accuracyPercent}%
               </Text>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>Accuracy</Text>
             </SurfaceCard>
