@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useMemo } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, Button, ProgressBar, SectionHeader, SurfaceCard } from '@/components';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
 import { useQuizzes, useResponsive } from '@/hooks';
+import { learningService } from '@/services';
 import { useAppTheme } from '@/stores';
 import { clampProgress } from '@/utils';
 
@@ -13,7 +15,14 @@ export function LearnScreen() {
   const { colors: theme, isDark } = useAppTheme();
   const { horizontalPadding, sectionGap } = useResponsive();
   const insets = useSafeAreaInsets();
-  const { visibleCategories, searchQuery, setSearchQuery } = useQuizzes();
+  const { searchQuery, setSearchQuery } = useQuizzes();
+
+  const matchingCategories = useMemo(
+    () => learningService.searchCategoriesAndTopics(searchQuery),
+    [searchQuery],
+  );
+
+  const totalTopics = learningService.getAllTopics().length;
 
   const bottomPadding =
     (Platform.OS === 'web' ? 96 : insets.bottom + BottomTabInset) + Spacing.four;
@@ -36,7 +45,8 @@ export function LearnScreen() {
             <Text style={[styles.overline, { color: theme.primary }]}>STUDY & DISCOVER</Text>
             <Text style={[styles.title, { color: theme.text }]}>Learn</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Explore Indian, Tamil, and world heritage across 10 curated categories.
+              Explore {totalTopics} curated lessons across 10 cultural categories written in rich,
+              informative English.
             </Text>
           </View>
 
@@ -54,7 +64,7 @@ export function LearnScreen() {
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="Search learning topics..."
+              placeholder="Search categories, topics, or facts..."
               placeholderTextColor={theme.textMuted}
               style={[styles.searchInput, { color: theme.text }]}
               returnKeyType="search"
@@ -74,28 +84,36 @@ export function LearnScreen() {
           <View style={styles.sectionBlock}>
             <SectionHeader
               title="Learning Categories"
-              subtitle={`${visibleCategories.length} cultural categories`}
+              subtitle="Tap any category to read full lessons"
             />
 
             <View style={styles.list}>
-              {visibleCategories.length === 0 ? (
+              {matchingCategories.length === 0 ? (
                 <SurfaceCard style={styles.emptyCard}>
                   <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                    No categories match &quot;{searchQuery}&quot;
+                    No topics match &quot;{searchQuery}&quot;
                   </Text>
                   <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-                    Try Indian Culture, Tamil Culture, Festivals, Monuments, or Languages.
+                    Try Indian Culture, Sangam, Thirukkural, Pongal, or Monuments.
                   </Text>
                 </SurfaceCard>
               ) : (
-                visibleCategories.map((cat) => {
+                matchingCategories.map((cat) => {
                   const iconBg = isDark ? cat.tintMutedDark : cat.tintMutedLight;
                   const progress = clampProgress(cat.completedQuizzes, cat.totalQuizzes);
+                  const topicCount = learningService.getTopicCountForCategory(cat.id);
 
                   return (
                     <Pressable
                       key={cat.id}
-                      onPress={() => router.push('/quiz')}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open ${cat.name} lessons`}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/learn/[categoryId]',
+                          params: { categoryId: cat.id },
+                        })
+                      }
                       style={({ pressed }) => pressed && styles.pressed}>
                       <SurfaceCard style={styles.trackCard}>
                         <View style={styles.trackRow}>
@@ -107,17 +125,19 @@ export function LearnScreen() {
                               <Text style={[styles.trackName, { color: theme.text }]} numberOfLines={1}>
                                 {cat.name}
                               </Text>
-                              <Badge
-                                label={`${cat.completedQuizzes}/${cat.totalQuizzes}`}
-                                variant="neutral"
-                              />
+                              <Badge label={`${topicCount} topics`} variant="primary" />
                             </View>
                             <Text
                               style={[styles.trackDescription, { color: theme.textSecondary }]}
                               numberOfLines={2}>
                               {cat.description}
                             </Text>
-                            <ProgressBar progress={progress} color={cat.tint} height={6} />
+                            <View style={styles.progressFooter}>
+                              <View style={styles.progressFlex}>
+                                <ProgressBar progress={progress} color={cat.tint} height={6} />
+                              </View>
+                              <Text style={[styles.readCta, { color: cat.tint }]}>Read →</Text>
+                            </View>
                           </View>
                         </View>
                       </SurfaceCard>
@@ -227,9 +247,18 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     lineHeight: 19,
   },
-  pressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.99 }],
+  progressFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.twoHalf,
+    paddingTop: 2,
+  },
+  progressFlex: {
+    flex: 1,
+  },
+  readCta: {
+    ...Typography.caption,
+    fontWeight: '700',
   },
   emptyCard: {
     alignItems: 'center',
@@ -253,5 +282,9 @@ const styles = StyleSheet.create({
   },
   ctaSubtitle: {
     ...Typography.body,
+  },
+  pressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.99 }],
   },
 });

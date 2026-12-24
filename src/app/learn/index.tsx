@@ -1,5 +1,5 @@
 import { LearnScreen } from '@/screens';
 
-export default function LearnRoute() {
+export default function LearnIndexRoute() {
   return <LearnScreen />;
 }

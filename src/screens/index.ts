@@ -1,3 +1,4 @@
+export { CategoryDetailScreen } from './CategoryDetailScreen';
 export { ExploreScreen } from './ExploreScreen';
 export { HomeScreen } from './HomeScreen';
 export { LearnScreen } from './LearnScreen';

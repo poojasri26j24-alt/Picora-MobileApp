@@ -313,11 +313,23 @@ export function HomeScreen() {
               contentContainerStyle={styles.horizontalRow}>
               {POPULAR_TOPICS.map((topic) => {
                 const iconBg = isDark ? topic.tintMutedDark : topic.tintMutedLight;
+                const topicCategoryMap: Record<string, string> = {
+                  'pop-indian': 'indian-culture',
+                  'pop-tamil': 'tamil-culture',
+                  'pop-festivals': 'festivals',
+                  'pop-world': 'world-culture',
+                };
+                const targetCategoryId = topicCategoryMap[topic.id] ?? 'indian-culture';
 
                 return (
                   <Pressable
                     key={topic.id}
-                    onPress={() => router.push('/learn')}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/learn/[categoryId]',
+                        params: { categoryId: targetCategoryId },
+                      })
+                    }
                     style={({ pressed }) => pressed && styles.pressed}>
                     <SurfaceCard style={styles.topicChipCard}>
                       <View style={[styles.topicChipIcon, { backgroundColor: iconBg }]}>
@@ -360,7 +372,12 @@ export function HomeScreen() {
                       { width: categoryItemBasis },
                       pressed && styles.pressed,
                     ]}
-                    onPress={() => router.push('/quiz')}>
+                    onPress={() =>
+                      router.push({
+                        pathname: '/learn/[categoryId]',
+                        params: { categoryId: category.id },
+                      })
+                    }>
                     <SurfaceCard style={styles.categoryCard}>
                       <View style={[styles.categoryIcon, { backgroundColor: iconBg }]}>
                         <SymbolView name={category.icon} size={20} tintColor={category.tint} />

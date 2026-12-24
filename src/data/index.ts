@@ -1,3 +1,4 @@
+export { LEARNING_TOPICS } from './learning-content';
 export {
   ACHIEVEMENTS,
   CONTINUE_LEARNING_ITEMS,
