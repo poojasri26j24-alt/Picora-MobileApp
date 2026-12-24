@@ -11,6 +11,7 @@ import type { LearningTopic } from '@/types';
 export type TopicCardProps = {
   topic: LearningTopic;
   bookmarked: boolean;
+  completed?: boolean;
   onPress: () => void;
   onToggleBookmark: () => void;
   compact?: boolean;
@@ -19,6 +20,7 @@ export type TopicCardProps = {
 export function TopicCard({
   topic,
   bookmarked,
+  completed = false,
   onPress,
   onToggleBookmark,
   compact = false,
@@ -42,12 +44,15 @@ export function TopicCard({
                 {category?.name ?? 'Culture'}
               </Text>
             </View>
-            {!compact ? <Badge label={topic.level} variant="neutral" /> : null}
+            {completed ? <Badge label="Completed" variant="accent" /> : null}
+            {!compact && !completed ? <Badge label={topic.level} variant="neutral" /> : null}
           </View>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={bookmarked ? `Remove ${topic.title} from bookmarks` : `Save ${topic.title}`}
+            accessibilityLabel={
+              bookmarked ? `Remove ${topic.title} from bookmarks` : `Save ${topic.title}`
+            }
             hitSlop={10}
             onPress={(event) => {
               event.stopPropagation();

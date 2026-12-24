@@ -32,6 +32,7 @@ export function LearnScreen() {
     recentlyViewedIds,
     selectedCategoryFilter,
     isBookmarked,
+    isCompleted,
     toggleBookmark,
     recordRecentlyViewed,
     clearRecentlyViewed,
@@ -63,8 +64,8 @@ export function LearnScreen() {
   const openTopic = (topic: LearningTopic) => {
     recordRecentlyViewed(topic.id);
     router.push({
-      pathname: '/learn/[categoryId]',
-      params: { categoryId: topic.categoryId, topicId: topic.id },
+      pathname: '/learn/topic/[topicId]',
+      params: { topicId: topic.id },
     });
   };
 
@@ -238,6 +239,7 @@ export function LearnScreen() {
                       key={topic.id}
                       topic={topic}
                       bookmarked={isBookmarked(topic.id)}
+                      completed={isCompleted(topic.id)}
                       onPress={() => openTopic(topic)}
                       onToggleBookmark={() => toggleBookmark(topic.id)}
                     />
@@ -329,6 +331,7 @@ export function LearnScreen() {
                           key={topic.id}
                           topic={topic}
                           bookmarked={isBookmarked(topic.id)}
+                          completed={isCompleted(topic.id)}
                           onPress={() => openTopic(topic)}
                           onToggleBookmark={() => toggleBookmark(topic.id)}
                         />
@@ -354,6 +357,7 @@ export function LearnScreen() {
                           <TopicCard
                             topic={topic}
                             bookmarked={isBookmarked(topic.id)}
+                            completed={isCompleted(topic.id)}
                             onPress={() => openTopic(topic)}
                             onToggleBookmark={() => toggleBookmark(topic.id)}
                             compact
@@ -381,6 +385,7 @@ export function LearnScreen() {
                             <TopicCard
                               topic={topic}
                               bookmarked={isBookmarked(topic.id)}
+                              completed={isCompleted(topic.id)}
                               onPress={() => openTopic(topic)}
                               onToggleBookmark={() => toggleBookmark(topic.id)}
                               compact

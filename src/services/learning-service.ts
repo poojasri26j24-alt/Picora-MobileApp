@@ -38,6 +38,47 @@ export const learningService = {
     return LEARNING_TOPICS.find((topic) => topic.id === topicId);
   },
 
+  getAdjacentTopics(topicId: string): {
+    previous: LearningTopic | undefined;
+    next: LearningTopic | undefined;
+    index: number;
+    total: number;
+  } {
+    const index = LEARNING_TOPICS.findIndex((topic) => topic.id === topicId);
+    if (index === -1) {
+      return { previous: undefined, next: undefined, index: -1, total: LEARNING_TOPICS.length };
+    }
+    return {
+      previous: index > 0 ? LEARNING_TOPICS[index - 1] : undefined,
+      next: index < LEARNING_TOPICS.length - 1 ? LEARNING_TOPICS[index + 1] : undefined,
+      index,
+      total: LEARNING_TOPICS.length,
+    };
+  },
+
+  getRelatedTopics(topicId: string, limit = 3): LearningTopic[] {
+    const current = LEARNING_TOPICS.find((topic) => topic.id === topicId);
+    if (!current) return [];
+
+    const sameCategory = LEARNING_TOPICS.filter(
+      (topic) => topic.categoryId === current.categoryId && topic.id !== current.id,
+    );
+    const otherPopular = LEARNING_TOPICS.filter(
+      (topic) =>
+        topic.categoryId !== current.categoryId &&
+        topic.id !== current.id &&
+        POPULAR_TOPIC_IDS.includes(topic.id),
+    );
+    const fallbackOthers = LEARNING_TOPICS.filter(
+      (topic) =>
+        topic.categoryId !== current.categoryId &&
+        topic.id !== current.id &&
+        !POPULAR_TOPIC_IDS.includes(topic.id),
+    );
+
+    return [...sameCategory, ...otherPopular, ...fallbackOthers].slice(0, limit);
+  },
+
   getCategoryById(categoryId: string): QuizCategory | undefined {
     return QUIZ_CATEGORIES.find((category) => category.id === categoryId);
   },

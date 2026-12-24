@@ -10,13 +10,17 @@ import {
 const MAX_RECENT_TOPICS = 6;
 const INITIAL_BOOKMARKS = ['tc-thirukkural-ethics', 'ma-dravidian-engineering'];
 const INITIAL_RECENT = ['ic-pluralism-syncretism', 'fe-harvest-agrarian'];
+const INITIAL_COMPLETED = ['ic-gurukula-knowledge', 'fe-harvest-agrarian'];
 
 type LibraryStoreContextValue = {
   bookmarkedTopicIds: string[];
   recentlyViewedIds: string[];
+  completedTopicIds: string[];
   selectedCategoryFilter: string;
   isBookmarked: (topicId: string) => boolean;
+  isCompleted: (topicId: string) => boolean;
   toggleBookmark: (topicId: string) => void;
+  toggleCompleted: (topicId: string) => void;
   recordRecentlyViewed: (topicId: string) => void;
   clearRecentlyViewed: () => void;
   setCategoryFilter: (categoryId: string) => void;
@@ -27,6 +31,7 @@ const LibraryStoreContext = createContext<LibraryStoreContextValue | null>(null)
 export function LibraryStoreProvider({ children }: { children: ReactNode }) {
   const [bookmarkedTopicIds, setBookmarkedTopicIds] = useState<string[]>(INITIAL_BOOKMARKS);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(INITIAL_RECENT);
+  const [completedTopicIds, setCompletedTopicIds] = useState<string[]>(INITIAL_COMPLETED);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
 
   const isBookmarked = useCallback(
@@ -34,8 +39,21 @@ export function LibraryStoreProvider({ children }: { children: ReactNode }) {
     [bookmarkedTopicIds],
   );
 
+  const isCompleted = useCallback(
+    (topicId: string) => completedTopicIds.includes(topicId),
+    [completedTopicIds],
+  );
+
   const toggleBookmark = useCallback((topicId: string) => {
     setBookmarkedTopicIds((current) =>
+      current.includes(topicId)
+        ? current.filter((id) => id !== topicId)
+        : [topicId, ...current],
+    );
+  }, []);
+
+  const toggleCompleted = useCallback((topicId: string) => {
+    setCompletedTopicIds((current) =>
       current.includes(topicId)
         ? current.filter((id) => id !== topicId)
         : [topicId, ...current],
@@ -58,9 +76,12 @@ export function LibraryStoreProvider({ children }: { children: ReactNode }) {
     () => ({
       bookmarkedTopicIds,
       recentlyViewedIds,
+      completedTopicIds,
       selectedCategoryFilter,
       isBookmarked,
+      isCompleted,
       toggleBookmark,
+      toggleCompleted,
       recordRecentlyViewed,
       clearRecentlyViewed,
       setCategoryFilter: setSelectedCategoryFilter,
@@ -68,9 +89,12 @@ export function LibraryStoreProvider({ children }: { children: ReactNode }) {
     [
       bookmarkedTopicIds,
       recentlyViewedIds,
+      completedTopicIds,
       selectedCategoryFilter,
       isBookmarked,
+      isCompleted,
       toggleBookmark,
+      toggleCompleted,
       recordRecentlyViewed,
       clearRecentlyViewed,
     ],

@@ -1,11 +1,20 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge, Button, ProgressBar, SurfaceCard } from '@/components';
-import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
+import { AppAssets } from '@/assets';
+import { Badge, Button, ProgressBar, SurfaceCard, TopicCard } from '@/components';
+import {
+  BottomTabInset,
+  getElevation,
+  MaxContentWidth,
+  Radius,
+  Spacing,
+  Typography,
+} from '@/constants';
 import { useResponsive } from '@/hooks';
 import { learningService } from '@/services';
 import { useAppTheme, useLibraryStore } from '@/stores';
@@ -20,7 +29,12 @@ export function CategoryDetailScreen({ categoryId, initialTopicId }: CategoryDet
   const { colors: theme, isDark } = useAppTheme();
   const { horizontalPadding, sectionGap } = useResponsive();
   const insets = useSafeAreaInsets();
-  const { isBookmarked, toggleBookmark, recordRecentlyViewed } = useLibraryStore();
+  const {
+    isBookmarked,
+    isCompleted,
+    toggleBookmark,
+    recordRecentlyViewed,
+  } = useLibraryStore();
 
   const category = useMemo(() => learningService.getCategoryById(categoryId), [categoryId]);
   const topics = useMemo(() => learningService.getTopicsByCategory(categoryId), [categoryId]);
@@ -50,8 +64,9 @@ export function CategoryDetailScreen({ categoryId, initialTopicId }: CategoryDet
     );
   }
 
-  const iconBg = isDark ? category.tintMutedDark : category.tintMutedLight;
-  const progress = clampProgress(category.completedQuizzes, category.totalQuizzes);
+  const completedInCategory = topics.filter((topic) => isCompleted(topic.id)).length;
+  const progress = clampProgress(completedInCategory, topics.length);
+  const heroImage = AppAssets.cultureImages[category.id] ?? AppAssets.appIcon;
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -84,202 +99,77 @@ export function CategoryDetailScreen({ categoryId, initialTopicId }: CategoryDet
               />
               <Text style={[styles.backLabel, { color: theme.text }]}>Learn</Text>
             </Pressable>
-            <Badge label={`${topics.length} Topics`} variant="primary" />
+            <Badge
+              label={`${completedInCategory}/${topics.length} Completed`}
+              variant={completedInCategory === topics.length ? 'accent' : 'primary'}
+            />
           </View>
 
-          {/* Category Hero Card */}
+          {/* Cultural Banner */}
+          <View
+            style={[
+              styles.heroFrame,
+              getElevation('md', isDark),
+              { borderColor: theme.cardBorder, backgroundColor: theme.backgroundElement },
+            ]}>
+            <Image
+              source={heroImage}
+              style={styles.heroImage}
+              contentFit="cover"
+              transition={260}
+              accessibilityLabel={`${category.name} cultural banner`}
+            />
+          </View>
+
+          {/* Category Summary */}
           <SurfaceCard variant="elevated" style={styles.heroCard}>
-            <View style={styles.heroHeader}>
-              <View style={[styles.heroIcon, { backgroundColor: iconBg }]}>
-                <SymbolView name={category.icon} size={26} tintColor={category.tint} />
-              </View>
-              <View style={styles.heroTitleBlock}>
-                <Text style={[styles.heroOverline, { color: category.tint }]}>
-                  CULTURAL STUDY GUIDE
-                </Text>
-                <Text style={[styles.heroTitle, { color: theme.text }]}>{category.name}</Text>
-              </View>
-            </View>
+            <Text style={[styles.heroOverline, { color: category.tint }]}>
+              CULTURAL LEARNING CATEGORY
+            </Text>
+            <Text style={[styles.heroTitle, { color: theme.text }]}>{category.name}</Text>
             <Text style={[styles.heroDescription, { color: theme.textSecondary }]}>
               {category.description}
             </Text>
             <View style={styles.progressBlock}>
               <View style={styles.progressMeta}>
                 <Text style={[styles.progressLabel, { color: theme.textMuted }]}>
-                  Quiz mastery progress
+                  Lesson progress
                 </Text>
                 <Text style={[styles.progressValue, { color: category.tint }]}>
-                  {category.completedQuizzes}/{category.totalQuizzes} completed
+                  {Math.round(progress * 100)}%
                 </Text>
               </View>
               <ProgressBar progress={progress} color={category.tint} height={7} />
             </View>
           </SurfaceCard>
 
-          {/* Topics */}
+          {/* Topic Cards linking to TopicDetailScreen */}
           <View style={styles.topicsList}>
-            {topics.map((topic, idx) => {
-              const saved = isBookmarked(topic.id);
-              const isSelected = initialTopicId === topic.id;
-
-              return (
-                <SurfaceCard
-                  key={topic.id}
-                  style={[
-                    styles.topicCard,
-                    isSelected && { borderColor: category.tint, borderWidth: 1.5 },
-                  ]}>
-                  {/* Topic Meta, Bookmark & Title */}
-                  <View style={styles.topicHeader}>
-                    <View style={styles.topicTopBar}>
-                      <View style={styles.topicMetaRow}>
-                        <Badge label={`Topic ${idx + 1}`} variant="primary" />
-                        <Badge label={topic.level} variant="neutral" />
-                        {saved ? <Badge label="Saved" variant="accent" /> : null}
-                      </View>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          saved
-                            ? `Remove ${topic.title} from bookmarks`
-                            : `Save ${topic.title}`
-                        }
-                        hitSlop={10}
-                        onPress={() => toggleBookmark(topic.id)}
-                        style={({ pressed }) => [
-                          styles.bookmarkButton,
-                          {
-                            backgroundColor: saved
-                              ? theme.primaryMuted
-                              : theme.backgroundElement,
-                          },
-                          pressed && styles.pressed,
-                        ]}>
-                        <SymbolView
-                          name={
-                            saved
-                              ? {
-                                  ios: 'bookmark.fill',
-                                  android: 'bookmark_added',
-                                  web: 'bookmark_added',
-                                }
-                              : {
-                                  ios: 'bookmark',
-                                  android: 'bookmark_add',
-                                  web: 'bookmark_add',
-                                }
-                          }
-                          size={18}
-                          tintColor={saved ? theme.primary : theme.textMuted}
-                        />
-                      </Pressable>
-                    </View>
-                    <View style={styles.readTimeRow}>
-                      <SymbolView
-                        name={{ ios: 'clock', android: 'schedule', web: 'schedule' }}
-                        size={13}
-                        tintColor={theme.textMuted}
-                      />
-                      <Text style={[styles.readTimeText, { color: theme.textMuted }]}>
-                        {topic.readingMinutes} min read
-                      </Text>
-                    </View>
-                    <Text style={[styles.topicTitle, { color: theme.text }]}>{topic.title}</Text>
-                  </View>
-
-                  {/* Introduction */}
-                  <View style={styles.block}>
-                    <Text style={[styles.sectionLabel, { color: category.tint }]}>
-                      INTRODUCTION
-                    </Text>
-                    <Text style={[styles.bodyText, { color: theme.textSecondary }]}>
-                      {topic.introduction}
-                    </Text>
-                  </View>
-
-                  {/* Important Facts */}
-                  <View style={styles.block}>
-                    <View style={styles.labelWithIcon}>
-                      <SymbolView
-                        name={{
-                          ios: 'checkmark.circle.fill',
-                          android: 'fact_check',
-                          web: 'fact_check',
-                        }}
-                        size={16}
-                        tintColor={theme.accent}
-                      />
-                      <Text style={[styles.sectionLabel, { color: theme.accent }]}>
-                        IMPORTANT FACTS
-                      </Text>
-                    </View>
-                    <View style={styles.factsList}>
-                      {topic.importantFacts.map((fact, factIndex) => (
-                        <View key={factIndex} style={styles.factRow}>
-                          <View style={[styles.factDot, { backgroundColor: category.tint }]} />
-                          <Text style={[styles.factText, { color: theme.text }]}>{fact}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-
-                  {/* Examples */}
-                  <View style={styles.block}>
-                    <Text style={[styles.sectionLabel, { color: theme.info }]}>EXAMPLES</Text>
-                    <View style={styles.examplesList}>
-                      {topic.examples.map((example, exIndex) => (
-                        <View
-                          key={exIndex}
-                          style={[
-                            styles.exampleBox,
-                            {
-                              backgroundColor: theme.backgroundElement,
-                              borderLeftColor: category.tint,
-                            },
-                          ]}>
-                          <Text style={[styles.exampleText, { color: theme.textSecondary }]}>
-                            {example}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-
-                  {/* Interesting Information */}
-                  <View
-                    style={[
-                      styles.insightBox,
-                      {
-                        backgroundColor: isDark ? theme.warningMuted : '#FFF9EB',
-                        borderColor: isDark ? 'rgba(251, 191, 36, 0.25)' : '#FDE6B1',
-                      },
-                    ]}>
-                    <View style={styles.insightHeader}>
-                      <SymbolView
-                        name={{ ios: 'lightbulb.fill', android: 'lightbulb', web: 'lightbulb' }}
-                        size={17}
-                        tintColor={theme.warning}
-                      />
-                      <Text style={[styles.insightLabel, { color: theme.warning }]}>
-                        INTERESTING INFORMATION
-                      </Text>
-                    </View>
-                    <Text style={[styles.insightText, { color: theme.text }]}>
-                      {topic.interestingInformation}
-                    </Text>
-                  </View>
-                </SurfaceCard>
-              );
-            })}
+            {topics.map((topic) => (
+              <TopicCard
+                key={topic.id}
+                topic={topic}
+                bookmarked={isBookmarked(topic.id)}
+                completed={isCompleted(topic.id)}
+                onPress={() => {
+                  recordRecentlyViewed(topic.id);
+                  router.push({
+                    pathname: '/learn/topic/[topicId]',
+                    params: { topicId: topic.id },
+                  });
+                }}
+                onToggleBookmark={() => toggleBookmark(topic.id)}
+              />
+            ))}
           </View>
 
           {/* Bottom Action */}
           <SurfaceCard variant="tinted" style={styles.ctaCard}>
             <Text style={[styles.ctaTitle, { color: theme.text }]}>
-              Ready to reinforce {category.name}?
+              Ready to test {category.name}?
             </Text>
             <Text style={[styles.ctaSubtitle, { color: theme.textSecondary }]}>
-              Open the Quiz Hub to challenge your comprehension and earn points.
+              Visit the Quiz Hub to practice and earn points.
             </Text>
             <Button
               label="Practice in Quiz Hub"
@@ -343,39 +233,35 @@ const styles = StyleSheet.create({
   backLabel: {
     ...Typography.bodyMedium,
   },
+  heroFrame: {
+    borderRadius: Radius.xl,
+    borderWidth: 1,
+    overflow: 'hidden',
+    aspectRatio: 16 / 9,
+    width: '100%',
+  },
+  heroImage: {
+    width: '100%',
+    height: '100%',
+  },
   heroCard: {
-    gap: Spacing.three,
-    padding: Spacing.four,
-  },
-  heroHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-  },
-  heroIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: Radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroTitleBlock: {
-    flex: 1,
-    gap: 2,
+    gap: Spacing.two,
+    padding: Spacing.threeHalf,
   },
   heroOverline: {
     ...Typography.overline,
   },
   heroTitle: {
     ...Typography.heading,
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 24,
+    lineHeight: 30,
   },
   heroDescription: {
     ...Typography.body,
   },
   progressBlock: {
     gap: Spacing.oneHalf,
+    paddingTop: Spacing.one,
   },
   progressMeta: {
     flexDirection: 'row',
@@ -390,117 +276,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   topicsList: {
-    gap: Spacing.four,
-  },
-  topicCard: {
-    gap: Spacing.threeHalf,
-    padding: Spacing.four,
-  },
-  topicHeader: {
-    gap: Spacing.oneHalf,
-  },
-  topicTopBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.two,
-  },
-  topicMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-    flex: 1,
-  },
-  bookmarkButton: {
-    width: 36,
-    height: 36,
-    borderRadius: Radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  readTimeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-  },
-  readTimeText: {
-    ...Typography.caption,
-  },
-  topicTitle: {
-    ...Typography.heading,
-    fontSize: 20,
-    lineHeight: 27,
-  },
-  block: {
-    gap: Spacing.two,
-  },
-  labelWithIcon: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.oneHalf,
-  },
-  sectionLabel: {
-    ...Typography.overline,
-    letterSpacing: 1,
-  },
-  bodyText: {
-    ...Typography.body,
-    lineHeight: 24,
-  },
-  factsList: {
-    gap: Spacing.two,
-  },
-  factRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
     gap: Spacing.twoHalf,
-  },
-  factDot: {
-    width: 7,
-    height: 7,
-    borderRadius: Radius.pill,
-    marginTop: 8,
-  },
-  factText: {
-    ...Typography.body,
-    flex: 1,
-    fontSize: 14.5,
-    lineHeight: 22,
-  },
-  examplesList: {
-    gap: Spacing.two,
-  },
-  exampleBox: {
-    borderRadius: Radius.md,
-    borderLeftWidth: 3,
-    paddingVertical: Spacing.twoHalf,
-    paddingHorizontal: Spacing.three,
-  },
-  exampleText: {
-    ...Typography.body,
-    fontSize: 14,
-    lineHeight: 21,
-  },
-  insightBox: {
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    padding: Spacing.threeHalf,
-    gap: Spacing.two,
-  },
-  insightHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.oneHalf,
-  },
-  insightLabel: {
-    ...Typography.overline,
-    letterSpacing: 0.9,
-  },
-  insightText: {
-    ...Typography.body,
-    fontSize: 14.5,
-    lineHeight: 22,
   },
   ctaCard: {
     gap: Spacing.twoHalf,
