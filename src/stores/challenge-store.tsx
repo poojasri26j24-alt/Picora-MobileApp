@@ -144,6 +144,7 @@ type ChallengeStoreContextValue = {
   recordChallengeCompletion: (input: CompleteChallengeInput) => CompleteChallengeResult;
   awardStandardQuizPoints: (xp: number) => void;
   recordQuizOutcome: (outcome: QuizOutcomeInput) => void;
+  resetProgress: () => void;
 };
 
 const ChallengeStoreContext = createContext<ChallengeStoreContextValue | null>(null);
@@ -248,6 +249,13 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const resetProgress = useCallback(() => {
+    setTotalPoints(0);
+    setStreakDays(0);
+    setQuizHistory([]);
+    setCompletedChallenges({});
+  }, []);
+
   const completedChallengeCount = Object.keys(completedChallenges).length;
 
   const achievements = useMemo<AchievementBadge[]>(() => {
@@ -333,6 +341,7 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
       recordChallengeCompletion,
       awardStandardQuizPoints,
       recordQuizOutcome,
+      resetProgress,
     }),
     [
       totalPoints,
@@ -351,6 +360,7 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
       recordChallengeCompletion,
       awardStandardQuizPoints,
       recordQuizOutcome,
+      resetProgress,
     ],
   );
 

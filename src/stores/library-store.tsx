@@ -27,6 +27,8 @@ type LibraryStoreContextValue = {
   toggleLike: (topicId: string) => void;
   recordRecentlyViewed: (topicId: string) => void;
   clearRecentlyViewed: () => void;
+  clearAllBookmarks: () => void;
+  resetLibraryProgress: () => void;
   setCategoryFilter: (categoryId: string) => void;
 };
 
@@ -90,6 +92,15 @@ export function LibraryStoreProvider({ children }: { children: ReactNode }) {
     setRecentlyViewedIds([]);
   }, []);
 
+  const clearAllBookmarks = useCallback(() => {
+    setBookmarkedTopicIds([]);
+  }, []);
+
+  const resetLibraryProgress = useCallback(() => {
+    setCompletedTopicIds([]);
+    setRecentlyViewedIds([]);
+  }, []);
+
   const value = useMemo<LibraryStoreContextValue>(
     () => ({
       bookmarkedTopicIds,
@@ -105,6 +116,8 @@ export function LibraryStoreProvider({ children }: { children: ReactNode }) {
       toggleLike,
       recordRecentlyViewed,
       clearRecentlyViewed,
+      clearAllBookmarks,
+      resetLibraryProgress,
       setCategoryFilter: setSelectedCategoryFilter,
     }),
     [
@@ -121,6 +134,8 @@ export function LibraryStoreProvider({ children }: { children: ReactNode }) {
       toggleLike,
       recordRecentlyViewed,
       clearRecentlyViewed,
+      clearAllBookmarks,
+      resetLibraryProgress,
     ],
   );
 

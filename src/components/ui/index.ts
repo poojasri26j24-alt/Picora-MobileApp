@@ -4,6 +4,8 @@ export { Button } from './button';
 export type { ButtonProps, ButtonVariant } from './button';
 export { SurfaceCard } from './card';
 export type { SurfaceCardProps } from './card';
+export { ConfirmDialog } from './confirm-dialog';
+export type { ConfirmDialogProps } from './confirm-dialog';
 export { EditProfileModal } from './edit-profile-modal';
 export type { EditProfileModalProps } from './edit-profile-modal';
 export { ProgressBar } from './progress-bar';

@@ -10,6 +10,7 @@ import {
   ChallengeStoreProvider,
   LibraryStoreProvider,
   QuizStoreProvider,
+  SettingsStoreProvider,
   ThemeStoreProvider,
   UserProfileProvider,
   useAppTheme,
@@ -57,15 +58,17 @@ function AppShell() {
 export default function RootLayout() {
   return (
     <ThemeStoreProvider>
-      <UserProfileProvider>
-        <ChallengeStoreProvider>
-          <LibraryStoreProvider>
-            <QuizStoreProvider>
-              <AppShell />
-            </QuizStoreProvider>
-          </LibraryStoreProvider>
-        </ChallengeStoreProvider>
-      </UserProfileProvider>
+      <SettingsStoreProvider>
+        <UserProfileProvider>
+          <ChallengeStoreProvider>
+            <LibraryStoreProvider>
+              <QuizStoreProvider>
+                <AppShell />
+              </QuizStoreProvider>
+            </LibraryStoreProvider>
+          </ChallengeStoreProvider>
+        </UserProfileProvider>
+      </SettingsStoreProvider>
     </ThemeStoreProvider>
   );
 }

@@ -2,6 +2,7 @@ export { AnimatedSplashOverlay } from './animated-icon';
 export {
   Badge,
   Button,
+  ConfirmDialog,
   EditProfileModal,
   ProgressBar,
   QuizoraLogo,
@@ -17,6 +18,7 @@ export type {
   BadgeVariant,
   ButtonProps,
   ButtonVariant,
+  ConfirmDialogProps,
   EditProfileModalProps,
   ProgressBarProps,
   QuizoraLogoProps,

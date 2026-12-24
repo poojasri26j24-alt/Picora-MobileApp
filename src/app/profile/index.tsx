@@ -1,5 +1,5 @@
 import { ProfileScreen } from '@/screens';
 
-export default function ProfileRoute() {
+export default function ProfileIndexRoute() {
   return <ProfileScreen />;
 }

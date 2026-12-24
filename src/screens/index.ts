@@ -7,6 +7,7 @@ export { ProgressScreen } from './ProgressScreen';
 export { QuizResultsScreen } from './QuizResultsScreen';
 export { QuizScreen } from './QuizScreen';
 export { QuizSessionScreen } from './QuizSessionScreen';
+export { SettingsScreen } from './SettingsScreen';
 export { SplashScreen } from './SplashScreen';
 export { TopicDetailScreen } from './TopicDetailScreen';
 export { WelcomeScreen } from './WelcomeScreen';

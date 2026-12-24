@@ -105,9 +105,26 @@ export function ProfileScreen() {
         ]}
         showsVerticalScrollIndicator={false}>
         <View style={[styles.inner, { gap: sectionGap }]}>
-          <View style={styles.header}>
-            <Text style={[styles.overline, { color: theme.primary }]}>ACCOUNT & LIBRARY</Text>
-            <Text style={[styles.title, { color: theme.text }]}>Profile</Text>
+          <View style={styles.headerRow}>
+            <View style={styles.header}>
+              <Text style={[styles.overline, { color: theme.primary }]}>ACCOUNT & LIBRARY</Text>
+              <Text style={[styles.title, { color: theme.text }]}>Profile</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open settings"
+              onPress={() => router.push('/profile/settings')}
+              style={({ pressed }) => [
+                styles.settingsButton,
+                { backgroundColor: theme.card, borderColor: theme.cardBorder },
+                pressed && styles.pressed,
+              ]}>
+              <SymbolView
+                name={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }}
+                size={20}
+                tintColor={theme.text}
+              />
+            </Pressable>
           </View>
 
           {/* Identity & Edit Profile Card */}
@@ -352,8 +369,25 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MaxContentWidth,
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
   header: {
     gap: Spacing.oneHalf,
+  },
+  settingsButton: {
+    width: 42,
+    height: 42,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.8,
   },
   overline: {
     ...Typography.overline,
