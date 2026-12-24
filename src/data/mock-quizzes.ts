@@ -1,4 +1,11 @@
-import type { FeaturedQuiz, QuizCategory, UserStats } from '@/types/quiz';
+import type {
+  ContinueLearningItem,
+  DailyGoal,
+  FeaturedQuiz,
+  PopularTopic,
+  QuizCategory,
+  UserStats,
+} from '@/types/quiz';
 
 export const USER_STATS: UserStats = {
   displayName: 'Explorer',
@@ -208,6 +215,83 @@ export const ACHIEVEMENTS = [
     mutedKey: 'infoMuted' as const,
   },
 ] as const;
+
+export const DAILY_GOAL: DailyGoal = {
+  completedMinutes: 14,
+  targetMinutes: 20,
+  completedQuizzes: 2,
+  targetQuizzes: 3,
+  earnedPointsToday: 150,
+  targetPointsToday: 200,
+};
+
+export const CONTINUE_LEARNING_ITEMS: ContinueLearningItem[] = [
+  {
+    id: 'cont-rn',
+    title: 'React Native & TypeScript Essentials',
+    categoryName: 'Technology',
+    completedLessons: 5,
+    totalLessons: 8,
+    remainingMinutes: 4,
+    tint: '#5B4BFF',
+    icon: { ios: 'chevron.left.forwardslash.chevron.right', android: 'code', web: 'code' },
+    linkedQuizId: 'quiz-rn-basics',
+  },
+  {
+    id: 'cont-space',
+    title: 'Space & Planetary Science',
+    categoryName: 'Science',
+    completedLessons: 7,
+    totalLessons: 12,
+    remainingMinutes: 6,
+    tint: '#12B76A',
+    icon: { ios: 'atom', android: 'science', web: 'science' },
+    linkedQuizId: 'quiz-solar-system',
+  },
+];
+
+export const POPULAR_TOPICS: PopularTopic[] = [
+  {
+    id: 'pop-culture',
+    label: 'World Culture',
+    subtitle: 'Traditions & arts',
+    quizCount: 14,
+    tint: '#2E90FA',
+    tintMutedLight: '#EAF4FF',
+    tintMutedDark: 'rgba(46, 144, 250, 0.2)',
+    icon: { ios: 'globe.americas.fill', android: 'public', web: 'public' },
+  },
+  {
+    id: 'pop-ai',
+    label: 'AI & Logic',
+    subtitle: 'Reasoning & puzzles',
+    quizCount: 11,
+    tint: '#F04438',
+    tintMutedLight: '#FEECEB',
+    tintMutedDark: 'rgba(240, 68, 56, 0.2)',
+    icon: { ios: 'brain.head.profile', android: 'psychology', web: 'psychology' },
+  },
+  {
+    id: 'pop-space',
+    label: 'Space',
+    subtitle: 'Orbits & cosmos',
+    quizCount: 9,
+    tint: '#12B76A',
+    tintMutedLight: '#E6F9F0',
+    tintMutedDark: 'rgba(18, 183, 106, 0.2)',
+    icon: { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' },
+  },
+  {
+    id: 'pop-history',
+    label: 'Ancient Eras',
+    subtitle: 'Empires & ideas',
+    quizCount: 10,
+    tint: '#F79009',
+    tintMutedLight: '#FEF3E2',
+    tintMutedDark: 'rgba(247, 144, 9, 0.2)',
+    icon: { ios: 'book.closed.fill', android: 'history_edu', web: 'history_edu' },
+  },
+];
 
 export const PHASE_ROADMAP = [
   { phase: 'Phase 1', title: 'Setup, Theme, Splash & Navigation', status: 'Active' as const },

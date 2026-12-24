@@ -1,4 +1,13 @@
 export type { QuizAttemptRecord, LocalDatabaseSnapshot, QuizDatabaseClient } from './database';
-export type { AppRoute, TabItemConfig } from './navigation';
-export type { Difficulty, FeaturedQuiz, QuizCategory, SymbolName, UserStats } from './quiz';
+export type { AppRoute, MainTabName, TabItemConfig } from './navigation';
+export type {
+  ContinueLearningItem,
+  DailyGoal,
+  Difficulty,
+  FeaturedQuiz,
+  PopularTopic,
+  QuizCategory,
+  SymbolName,
+  UserStats,
+} from './quiz';
 export type { ResolvedColorScheme, ThemeMode } from './theme';

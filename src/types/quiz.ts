@@ -42,3 +42,35 @@ export type UserStats = {
   accuracyPercent: number;
   level: number;
 };
+
+export type DailyGoal = {
+  completedMinutes: number;
+  targetMinutes: number;
+  completedQuizzes: number;
+  targetQuizzes: number;
+  earnedPointsToday: number;
+  targetPointsToday: number;
+};
+
+export type ContinueLearningItem = {
+  id: string;
+  title: string;
+  categoryName: string;
+  completedLessons: number;
+  totalLessons: number;
+  remainingMinutes: number;
+  tint: string;
+  icon: SymbolName;
+  linkedQuizId: string;
+};
+
+export type PopularTopic = {
+  id: string;
+  label: string;
+  subtitle: string;
+  quizCount: number;
+  tint: string;
+  tintMutedLight: string;
+  tintMutedDark: string;
+  icon: SymbolName;
+};

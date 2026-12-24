@@ -21,19 +21,23 @@ import {
   Spacing,
   Typography,
 } from '@/constants';
+import {
+  CONTINUE_LEARNING_ITEMS,
+  DAILY_GOAL,
+  POPULAR_TOPICS,
+  WEEKLY_ACTIVITY,
+} from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
 import { useAppTheme } from '@/stores';
-import type { Difficulty } from '@/types';
 import {
   clampProgress,
   formatMinutes,
   formatNumber,
   formatStreak,
   formatXp,
-  getDifficultyBadgeVariant,
 } from '@/utils';
 
-const DIFFICULTY_FILTERS: ('All' | Difficulty)[] = ['All', 'Easy', 'Medium', 'Hard'];
+const MAX_WEEKLY_XP = Math.max(...WEEKLY_ACTIVITY.map((entry) => entry.xp));
 
 export function HomeScreen() {
   const { colors: theme, isDark } = useAppTheme();
@@ -41,12 +45,10 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const {
     categories,
-    filteredQuizzes,
+    featuredQuizzes,
     dailyChallenge,
     userStats,
-    selectedDifficulty,
     previewQuiz,
-    setDifficulty,
     openPreview,
     closePreview,
   } = useQuizzes();
@@ -56,6 +58,18 @@ export function HomeScreen() {
 
   const categoryGap = Spacing.twoHalf;
   const categoryItemBasis = categoryColumns === 3 ? '31.5%' : '47.5%';
+
+  const dailyGoalProgress = clampProgress(
+    DAILY_GOAL.earnedPointsToday,
+    DAILY_GOAL.targetPointsToday,
+  );
+  const dailyGoalPercent = Math.round(dailyGoalProgress * 100);
+  const remainingPoints = Math.max(0, DAILY_GOAL.targetPointsToday - DAILY_GOAL.earnedPointsToday);
+
+  const totalCompleted = categories.reduce((sum, cat) => sum + cat.completedQuizzes, 0);
+  const totalQuizzes = categories.reduce((sum, cat) => sum + cat.totalQuizzes, 0);
+  const overallProgress = clampProgress(totalCompleted, totalQuizzes);
+  const overallPercent = Math.round(overallProgress * 100);
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -70,38 +84,55 @@ export function HomeScreen() {
         ]}
         showsVerticalScrollIndicator={false}>
         <View style={[styles.inner, { gap: sectionGap }]}>
-          {/* Calm Top Bar */}
+          {/* Top Bar */}
           <View style={styles.header}>
             <QuizoraLogo size="md" />
             <View style={styles.headerRight}>
               <ThemeIconButton />
-              <View
-                style={[
+              <Pressable
+                accessibilityLabel="Open profile"
+                onPress={() => router.push('/profile')}
+                style={({ pressed }) => [
                   styles.avatar,
                   { backgroundColor: theme.primaryMuted, borderColor: theme.primary },
+                  pressed && styles.pressed,
                 ]}>
                 <Text style={[styles.avatarText, { color: theme.primary }]}>
                   {userStats.initials}
                 </Text>
-              </View>
+              </Pressable>
             </View>
           </View>
 
-          {/* Greeting */}
+          {/* 1. Welcome Message */}
           <View style={styles.greetingBlock}>
             <Text style={[styles.overline, { color: theme.primary }]}>
-              LEVEL {userStats.level} • DAILY FOCUS
+              LEVEL {userStats.level} • HOME DASHBOARD
             </Text>
             <Text style={[styles.displayTitle, { color: theme.text }]}>
               Welcome back, {userStats.displayName}
             </Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Short, focused quizzes designed for calm daily progress.
+              Explore culture, learn something new, and keep your streak glowing today.
             </Text>
           </View>
 
-          {/* Balanced Stats Strip */}
+          {/* 2. Total Points & Key Metrics */}
           <View style={styles.statsRow}>
+            <SurfaceCard style={styles.statCard}>
+              <View style={[styles.statIcon, { backgroundColor: theme.primaryMuted }]}>
+                <SymbolView
+                  name={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }}
+                  size={18}
+                  tintColor={theme.primary}
+                />
+              </View>
+              <Text style={[styles.statValue, { color: theme.text }]}>
+                {formatNumber(userStats.totalXp)}
+              </Text>
+              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Total Points</Text>
+            </SurfaceCard>
+
             <SurfaceCard style={styles.statCard}>
               <View style={[styles.statIcon, { backgroundColor: theme.warningMuted }]}>
                 <SymbolView
@@ -118,20 +149,6 @@ export function HomeScreen() {
                 {formatStreak(userStats.streakDays)}
               </Text>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>Streak</Text>
-            </SurfaceCard>
-
-            <SurfaceCard style={styles.statCard}>
-              <View style={[styles.statIcon, { backgroundColor: theme.primaryMuted }]}>
-                <SymbolView
-                  name={{ ios: 'bolt.fill', android: 'bolt', web: 'bolt' }}
-                  size={18}
-                  tintColor={theme.primary}
-                />
-              </View>
-              <Text style={[styles.statValue, { color: theme.text }]}>
-                {formatNumber(userStats.totalXp)}
-              </Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>XP</Text>
             </SurfaceCard>
 
             <SurfaceCard style={styles.statCard}>
@@ -153,7 +170,43 @@ export function HomeScreen() {
             </SurfaceCard>
           </View>
 
-          {/* Daily Challenge Hero Card */}
+          {/* 3. Daily Learning Goal */}
+          <SurfaceCard variant="elevated" style={styles.goalCard}>
+            <View style={styles.goalHeader}>
+              <View style={styles.goalTitleRow}>
+                <View style={[styles.goalIcon, { backgroundColor: theme.accentMuted }]}>
+                  <SymbolView
+                    name={{ ios: 'target', android: 'track_changes', web: 'track_changes' }}
+                    size={20}
+                    tintColor={theme.accent}
+                  />
+                </View>
+                <View style={styles.goalTextBlock}>
+                  <Text style={[styles.goalTitle, { color: theme.text }]}>
+                    Daily Learning Goal
+                  </Text>
+                  <Text style={[styles.goalSubtitle, { color: theme.textMuted }]}>
+                    {DAILY_GOAL.completedMinutes}/{DAILY_GOAL.targetMinutes} min •{' '}
+                    {DAILY_GOAL.completedQuizzes}/{DAILY_GOAL.targetQuizzes} quizzes
+                  </Text>
+                </View>
+              </View>
+              <Badge label={`${dailyGoalPercent}%`} variant="accent" />
+            </View>
+
+            <ProgressBar progress={dailyGoalProgress} color={theme.accent} height={8} />
+
+            <View style={styles.goalFooter}>
+              <Text style={[styles.goalMeta, { color: theme.textSecondary }]}>
+                {DAILY_GOAL.earnedPointsToday} / {DAILY_GOAL.targetPointsToday} pts earned today
+              </Text>
+              <Text style={[styles.goalHighlight, { color: theme.accent }]}>
+                {remainingPoints === 0 ? 'Goal complete!' : `${remainingPoints} pts left`}
+              </Text>
+            </View>
+          </SurfaceCard>
+
+          {/* 4. Daily Challenge */}
           <View
             style={[
               styles.heroCard,
@@ -166,7 +219,7 @@ export function HomeScreen() {
             ]}>
             <View style={[styles.heroOrb, { backgroundColor: theme.heroGlow }]} />
             <View style={styles.heroTopRow}>
-              <Badge label="DAILY QUIZ" variant="hero" />
+              <Badge label="DAILY CHALLENGE" variant="hero" />
               <Badge label={formatXp(dailyChallenge.xpReward)} variant="hero" />
             </View>
             <View style={styles.heroTextBlock}>
@@ -174,11 +227,12 @@ export function HomeScreen() {
                 {dailyChallenge.title}
               </Text>
               <Text style={[styles.heroDescription, { color: theme.heroTextMuted }]}>
-                {dailyChallenge.questionCount} questions • {formatMinutes(dailyChallenge.durationMinutes)} • {dailyChallenge.difficulty}
+                {dailyChallenge.questionCount} questions •{' '}
+                {formatMinutes(dailyChallenge.durationMinutes)} • {dailyChallenge.difficulty}
               </Text>
             </View>
             <Button
-              label="Preview Challenge"
+              label="Start Challenge"
               variant="hero"
               icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
               onPress={() => openPreview(dailyChallenge)}
@@ -186,13 +240,111 @@ export function HomeScreen() {
             />
           </View>
 
-          {/* Topics Grid */}
+          {/* 5. Continue Learning */}
           <View style={styles.sectionBlock}>
             <SectionHeader
-              title="Topics"
-              subtitle="Pick a subject to explore"
-              actionLabel="See all"
+              title="Continue Learning"
+              subtitle="Pick up where you left off"
+              actionLabel="All tracks"
               onActionPress={() => router.push('/learn')}
+            />
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalRow}>
+              {CONTINUE_LEARNING_ITEMS.map((item) => {
+                const ratio = clampProgress(item.completedLessons, item.totalLessons);
+                const linkedQuiz =
+                  featuredQuizzes.find((quiz) => quiz.id === item.linkedQuizId) ?? dailyChallenge;
+
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => openPreview(linkedQuiz)}
+                    style={({ pressed }) => [styles.continueWrap, pressed && styles.pressed]}>
+                    <SurfaceCard style={styles.continueCard}>
+                      <View style={styles.continueTop}>
+                        <View
+                          style={[
+                            styles.continueIcon,
+                            { backgroundColor: `${item.tint}20` },
+                          ]}>
+                          <SymbolView name={item.icon} size={20} tintColor={item.tint} />
+                        </View>
+                        <Badge label={`${Math.round(ratio * 100)}%`} variant="neutral" />
+                      </View>
+                      <Text style={[styles.continueCategory, { color: theme.textMuted }]}>
+                        {item.categoryName}
+                      </Text>
+                      <Text
+                        style={[styles.continueTitle, { color: theme.text }]}
+                        numberOfLines={2}>
+                        {item.title}
+                      </Text>
+                      <ProgressBar progress={ratio} color={item.tint} height={6} />
+                      <View style={styles.continueFooter}>
+                        <Text style={[styles.continueMeta, { color: theme.textMuted }]}>
+                          {item.completedLessons}/{item.totalLessons} lessons
+                        </Text>
+                        <Text style={[styles.resumeText, { color: theme.primary }]}>
+                          Resume →
+                        </Text>
+                      </View>
+                    </SurfaceCard>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* 6. Popular Topics */}
+          <View style={styles.sectionBlock}>
+            <SectionHeader
+              title="Popular Topics"
+              subtitle="Trending across QUIZORA"
+              actionLabel="Explore"
+              onActionPress={() => router.push('/learn')}
+            />
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalRow}>
+              {POPULAR_TOPICS.map((topic) => {
+                const iconBg = isDark ? topic.tintMutedDark : topic.tintMutedLight;
+
+                return (
+                  <Pressable
+                    key={topic.id}
+                    onPress={() => router.push('/learn')}
+                    style={({ pressed }) => pressed && styles.pressed}>
+                    <SurfaceCard style={styles.topicChipCard}>
+                      <View style={[styles.topicChipIcon, { backgroundColor: iconBg }]}>
+                        <SymbolView name={topic.icon} size={18} tintColor={topic.tint} />
+                      </View>
+                      <View style={styles.topicChipText}>
+                        <Text style={[styles.topicChipTitle, { color: theme.text }]}>
+                          {topic.label}
+                        </Text>
+                        <Text style={[styles.topicChipSub, { color: theme.textMuted }]}>
+                          {topic.quizCount} quizzes
+                        </Text>
+                      </View>
+                    </SurfaceCard>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* 7. Quiz Categories */}
+          <View style={styles.sectionBlock}>
+            <SectionHeader
+              title="Quiz Categories"
+              subtitle="Choose a subject to practice"
+              actionLabel="See all"
+              onActionPress={() => router.push('/quiz')}
             />
 
             <View style={[styles.categoryGrid, { gap: categoryGap }]}>
@@ -208,7 +360,7 @@ export function HomeScreen() {
                       { width: categoryItemBasis },
                       pressed && styles.pressed,
                     ]}
-                    onPress={() => router.push('/learn')}>
+                    onPress={() => router.push('/quiz')}>
                     <SurfaceCard style={styles.categoryCard}>
                       <View style={[styles.categoryIcon, { backgroundColor: iconBg }]}>
                         <SymbolView name={category.icon} size={20} tintColor={category.tint} />
@@ -231,88 +383,70 @@ export function HomeScreen() {
             </View>
           </View>
 
-          {/* Featured Quizzes */}
+          {/* 8. Learning Progress Summary */}
           <View style={styles.sectionBlock}>
             <SectionHeader
-              title="Featured"
-              subtitle={`${filteredQuizzes.length} quizzes available`}
+              title="Learning Progress"
+              subtitle="Your weekly momentum at a glance"
+              actionLabel="View report"
+              onActionPress={() => router.push('/progress')}
             />
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filterRow}>
-              {DIFFICULTY_FILTERS.map((level) => {
-                const active = selectedDifficulty === level;
-                return (
-                  <Pressable
-                    key={level}
-                    onPress={() => setDifficulty(level)}
-                    style={[
-                      styles.filterChip,
-                      {
-                        backgroundColor: active ? theme.primary : theme.card,
-                        borderColor: active ? theme.primary : theme.cardBorder,
-                      },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.filterChipText,
-                        { color: active ? theme.primaryForeground : theme.textSecondary },
-                      ]}>
-                      {level}
+            <Pressable
+              onPress={() => router.push('/progress')}
+              style={({ pressed }) => pressed && styles.pressed}>
+              <SurfaceCard style={styles.progressCard}>
+                <View style={styles.progressTop}>
+                  <View style={styles.progressInfo}>
+                    <Text style={[styles.progressPercent, { color: theme.text }]}>
+                      {overallPercent}% Complete
                     </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+                    <Text style={[styles.progressSubtitle, { color: theme.textMuted }]}>
+                      {totalCompleted} of {totalQuizzes} quizzes finished across {categories.length}{' '}
+                      categories
+                    </Text>
+                  </View>
+                  <View style={[styles.progressBadgeIcon, { backgroundColor: theme.infoMuted }]}>
+                    <SymbolView
+                      name={{ ios: 'chart.line.uptrend.xyaxis', android: 'trending_up', web: 'trending_up' }}
+                      size={20}
+                      tintColor={theme.info}
+                    />
+                  </View>
+                </View>
 
-            <View style={styles.quizList}>
-              {filteredQuizzes.map((quiz) => (
-                <Pressable
-                  key={quiz.id}
-                  onPress={() => openPreview(quiz)}
-                  style={({ pressed }) => pressed && styles.pressed}>
-                  <SurfaceCard style={styles.quizCard}>
-                    <View style={styles.quizBody}>
-                      <View style={styles.quizMetaTop}>
-                        <Badge
-                          label={quiz.difficulty}
-                          variant={getDifficultyBadgeVariant(quiz.difficulty)}
-                        />
-                        <Text style={[styles.quizCategory, { color: theme.textMuted }]}>
-                          {quiz.categoryName}
+                <ProgressBar progress={overallProgress} color={theme.primary} height={8} />
+
+                <View style={styles.miniBarsRow}>
+                  {WEEKLY_ACTIVITY.map((entry) => {
+                    const heightPercent = Math.round((entry.xp / MAX_WEEKLY_XP) * 100);
+                    const isPeak = entry.xp === MAX_WEEKLY_XP;
+                    return (
+                      <View key={entry.day} style={styles.miniBarCol}>
+                        <View
+                          style={[
+                            styles.miniBarTrack,
+                            { backgroundColor: theme.backgroundElement },
+                          ]}>
+                          <View
+                            style={[
+                              styles.miniBarFill,
+                              {
+                                height: `${heightPercent}%`,
+                                backgroundColor: isPeak ? theme.primary : theme.info,
+                              },
+                            ]}
+                          />
+                        </View>
+                        <Text style={[styles.miniBarDay, { color: theme.textMuted }]}>
+                          {entry.day.charAt(0)}
                         </Text>
                       </View>
-                      <Text style={[styles.quizTitle, { color: theme.text }]}>{quiz.title}</Text>
-                      <View style={styles.quizFooter}>
-                        <Text style={[styles.quizMeta, { color: theme.textSecondary }]}>
-                          {quiz.questionCount} questions • {formatMinutes(quiz.durationMinutes)}
-                        </Text>
-                        <Text style={[styles.xpText, { color: theme.primary }]}>
-                          {formatXp(quiz.xpReward)}
-                        </Text>
-                      </View>
-                    </View>
-                    <View
-                      style={[
-                        styles.quizArrow,
-                        { backgroundColor: theme.backgroundElement },
-                      ]}>
-                      <SymbolView
-                        name={{
-                          ios: 'chevron.right',
-                          android: 'chevron_right',
-                          web: 'chevron_right',
-                        }}
-                        size={18}
-                        tintColor={theme.textSecondary}
-                      />
-                    </View>
-                  </SurfaceCard>
-                </Pressable>
-              ))}
-            </View>
+                    );
+                  })}
+                </View>
+              </SurfaceCard>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
@@ -366,7 +500,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     ...Typography.body,
-    maxWidth: 460,
+    maxWidth: 480,
   },
   statsRow: {
     flexDirection: 'row',
@@ -377,7 +511,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.one,
     paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: Spacing.oneHalf,
   },
   statIcon: {
     width: 36,
@@ -389,10 +523,56 @@ const styles = StyleSheet.create({
   },
   statValue: {
     ...Typography.heading,
-    fontSize: 19,
+    fontSize: 18,
   },
   statLabel: {
     ...Typography.caption,
+    fontSize: 11.5,
+  },
+  goalCard: {
+    gap: Spacing.three,
+  },
+  goalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  goalTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.twoHalf,
+    flex: 1,
+  },
+  goalIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  goalTextBlock: {
+    flex: 1,
+    gap: 2,
+  },
+  goalTitle: {
+    ...Typography.title,
+  },
+  goalSubtitle: {
+    ...Typography.caption,
+  },
+  goalFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  goalMeta: {
+    ...Typography.caption,
+  },
+  goalHighlight: {
+    ...Typography.caption,
+    fontWeight: '700',
   },
   heroCard: {
     borderRadius: Radius.xl,
@@ -430,6 +610,74 @@ const styles = StyleSheet.create({
   sectionBlock: {
     gap: Spacing.three,
   },
+  horizontalRow: {
+    gap: Spacing.twoHalf,
+    paddingRight: Spacing.two,
+  },
+  continueWrap: {
+    width: 268,
+  },
+  continueCard: {
+    gap: Spacing.two,
+    padding: Spacing.threeHalf,
+  },
+  continueTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  continueIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  continueCategory: {
+    ...Typography.overline,
+    marginTop: Spacing.half,
+  },
+  continueTitle: {
+    ...Typography.title,
+    minHeight: 44,
+  },
+  continueFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  continueMeta: {
+    ...Typography.caption,
+  },
+  resumeText: {
+    ...Typography.caption,
+    fontWeight: '700',
+  },
+  topicChipCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.twoHalf,
+    paddingVertical: Spacing.twoHalf,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.lg,
+  },
+  topicChipIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topicChipText: {
+    gap: 1,
+  },
+  topicChipTitle: {
+    ...Typography.bodyMedium,
+  },
+  topicChipSub: {
+    ...Typography.caption,
+    fontSize: 11.5,
+  },
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -464,63 +712,62 @@ const styles = StyleSheet.create({
     ...Typography.caption,
     fontSize: 12,
   },
-  filterRow: {
-    gap: Spacing.two,
-    paddingVertical: Spacing.half,
-  },
-  filterChip: {
-    paddingHorizontal: Spacing.threeHalf,
-    paddingVertical: Spacing.two,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-  },
-  filterChipText: {
-    ...Typography.caption,
-    fontWeight: '700',
-  },
-  quizList: {
-    gap: Spacing.twoHalf,
-  },
-  quizCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  progressCard: {
     gap: Spacing.three,
   },
-  quizBody: {
-    flex: 1,
-    gap: Spacing.oneHalf,
-  },
-  quizMetaTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  quizCategory: {
-    ...Typography.caption,
-  },
-  quizTitle: {
-    ...Typography.title,
-  },
-  quizFooter: {
+  progressTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
-    paddingTop: Spacing.half,
   },
-  quizMeta: {
+  progressInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  progressPercent: {
+    ...Typography.heading,
+    fontSize: 19,
+  },
+  progressSubtitle: {
     ...Typography.caption,
   },
-  xpText: {
-    ...Typography.caption,
-    fontWeight: '700',
-  },
-  quizArrow: {
-    width: 34,
-    height: 34,
-    borderRadius: Radius.pill,
+  progressBadgeIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  miniBarsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    height: 76,
+    paddingTop: Spacing.one,
+  },
+  miniBarCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: Spacing.one,
+    height: '100%',
+  },
+  miniBarTrack: {
+    flex: 1,
+    width: '62%',
+    maxWidth: 22,
+    borderRadius: Radius.pill,
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
+  },
+  miniBarFill: {
+    width: '100%',
+    borderRadius: Radius.pill,
+  },
+  miniBarDay: {
+    ...Typography.caption,
+    fontSize: 11,
   },
   pressed: {
     opacity: 0.85,
