@@ -4,6 +4,7 @@ export { HomeScreen } from './HomeScreen';
 export { LearnScreen } from './LearnScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { ProgressScreen } from './ProgressScreen';
+export { QuizResultsScreen } from './QuizResultsScreen';
 export { QuizScreen } from './QuizScreen';
 export { QuizSessionScreen } from './QuizSessionScreen';
 export { SplashScreen } from './SplashScreen';

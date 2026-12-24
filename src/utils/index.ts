@@ -1,5 +1,6 @@
 export {
   clampProgress,
+  formatDurationSeconds,
   formatMinutes,
   formatNumber,
   formatStreak,
