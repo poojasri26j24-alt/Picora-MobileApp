@@ -365,7 +365,7 @@ export function HomeScreen() {
                       <View style={[styles.categoryIcon, { backgroundColor: iconBg }]}>
                         <SymbolView name={category.icon} size={20} tintColor={category.tint} />
                       </View>
-                      <Text style={[styles.categoryName, { color: theme.text }]} numberOfLines={1}>
+                      <Text style={[styles.categoryName, { color: theme.text }]} numberOfLines={2}>
                         {category.name}
                       </Text>
                       <View style={styles.categoryProgressRow}>
@@ -699,6 +699,9 @@ const styles = StyleSheet.create({
   },
   categoryName: {
     ...Typography.title,
+    fontSize: 15,
+    lineHeight: 20,
+    minHeight: 40,
   },
   categoryProgressRow: {
     flexDirection: 'row',

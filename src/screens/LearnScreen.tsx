@@ -36,7 +36,7 @@ export function LearnScreen() {
             <Text style={[styles.overline, { color: theme.primary }]}>STUDY & DISCOVER</Text>
             <Text style={[styles.title, { color: theme.text }]}>Learn</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Explore culture, science, history, and technology at your own pace.
+              Explore Indian, Tamil, and world heritage across 10 curated categories.
             </Text>
           </View>
 
@@ -73,18 +73,18 @@ export function LearnScreen() {
           {/* Topic Tracks */}
           <View style={styles.sectionBlock}>
             <SectionHeader
-              title="Learning Tracks"
-              subtitle={`${visibleCategories.length} subjects available`}
+              title="Learning Categories"
+              subtitle={`${visibleCategories.length} cultural categories`}
             />
 
             <View style={styles.list}>
               {visibleCategories.length === 0 ? (
                 <SurfaceCard style={styles.emptyCard}>
                   <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                    No tracks match &quot;{searchQuery}&quot;
+                    No categories match &quot;{searchQuery}&quot;
                   </Text>
                   <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-                    Try Technology, Science, Geography, History, or Logic.
+                    Try Indian Culture, Tamil Culture, Festivals, Monuments, or Languages.
                   </Text>
                 </SurfaceCard>
               ) : (
@@ -93,30 +93,35 @@ export function LearnScreen() {
                   const progress = clampProgress(cat.completedQuizzes, cat.totalQuizzes);
 
                   return (
-                    <SurfaceCard key={cat.id} style={styles.trackCard}>
-                      <View style={styles.trackRow}>
-                        <View style={[styles.trackIcon, { backgroundColor: iconBg }]}>
-                          <SymbolView name={cat.icon} size={22} tintColor={cat.tint} />
-                        </View>
-                        <View style={styles.trackBody}>
-                          <View style={styles.trackHeader}>
-                            <Text style={[styles.trackName, { color: theme.text }]}>
-                              {cat.name}
-                            </Text>
-                            <Badge
-                              label={`${cat.completedQuizzes}/${cat.totalQuizzes}`}
-                              variant="neutral"
-                            />
+                    <Pressable
+                      key={cat.id}
+                      onPress={() => router.push('/quiz')}
+                      style={({ pressed }) => pressed && styles.pressed}>
+                      <SurfaceCard style={styles.trackCard}>
+                        <View style={styles.trackRow}>
+                          <View style={[styles.trackIcon, { backgroundColor: iconBg }]}>
+                            <SymbolView name={cat.icon} size={22} tintColor={cat.tint} />
                           </View>
-                          <Text
-                            style={[styles.trackDescription, { color: theme.textSecondary }]}
-                            numberOfLines={2}>
-                            {cat.description}
-                          </Text>
-                          <ProgressBar progress={progress} color={cat.tint} height={6} />
+                          <View style={styles.trackBody}>
+                            <View style={styles.trackHeader}>
+                              <Text style={[styles.trackName, { color: theme.text }]} numberOfLines={1}>
+                                {cat.name}
+                              </Text>
+                              <Badge
+                                label={`${cat.completedQuizzes}/${cat.totalQuizzes}`}
+                                variant="neutral"
+                              />
+                            </View>
+                            <Text
+                              style={[styles.trackDescription, { color: theme.textSecondary }]}
+                              numberOfLines={2}>
+                              {cat.description}
+                            </Text>
+                            <ProgressBar progress={progress} color={cat.tint} height={6} />
+                          </View>
                         </View>
-                      </View>
-                    </SurfaceCard>
+                      </SurfaceCard>
+                    </Pressable>
                   );
                 })
               )}
@@ -215,11 +220,16 @@ const styles = StyleSheet.create({
   },
   trackName: {
     ...Typography.title,
+    flex: 1,
   },
   trackDescription: {
     ...Typography.body,
     fontSize: 13.5,
     lineHeight: 19,
+  },
+  pressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.99 }],
   },
   emptyCard: {
     alignItems: 'center',

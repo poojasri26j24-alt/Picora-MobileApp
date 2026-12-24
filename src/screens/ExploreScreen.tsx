@@ -122,7 +122,7 @@ export function ExploreScreen() {
                     No topics match &quot;{searchQuery}&quot;
                   </Text>
                   <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-                    Try Technology, Science, Geography, or Logic.
+                    Try Indian Culture, Tamil Culture, Festivals, or Monuments.
                   </Text>
                 </SurfaceCard>
               ) : (
