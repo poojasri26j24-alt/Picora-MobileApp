@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +12,6 @@ import {
   ThemeSegmentedControl,
 } from '@/components';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
-import { PHASE_ROADMAP } from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
 import { useAppTheme } from '@/stores';
 import { clampProgress } from '@/utils';
@@ -21,15 +21,6 @@ export function ExploreScreen() {
   const { horizontalPadding, sectionGap } = useResponsive();
   const insets = useSafeAreaInsets();
   const { visibleCategories, searchQuery, setSearchQuery } = useQuizzes();
-
-  const swatches = [
-    { name: 'Primary', hex: theme.primary },
-    { name: 'Accent', hex: theme.accent },
-    { name: 'Warning', hex: theme.warning },
-    { name: 'Danger', hex: theme.danger },
-    { name: 'Info', hex: theme.info },
-    { name: 'Surface', hex: theme.card },
-  ];
 
   const bottomPadding =
     (Platform.OS === 'web' ? 96 : insets.bottom + BottomTabInset) + Spacing.four;
@@ -131,118 +122,73 @@ export function ExploreScreen() {
                   const progress = clampProgress(cat.completedQuizzes, cat.totalQuizzes);
 
                   return (
-                    <SurfaceCard key={cat.id} style={styles.trackCard}>
-                      <View style={styles.trackRow}>
-                        <View style={[styles.trackIcon, { backgroundColor: iconBg }]}>
-                          <SymbolView name={cat.icon} size={22} tintColor={cat.tint} />
-                        </View>
-                        <View style={styles.trackBody}>
-                          <View style={styles.trackHeader}>
-                            <Text style={[styles.trackName, { color: theme.text }]}>
-                              {cat.name}
-                            </Text>
-                            <Badge
-                              label={`${cat.completedQuizzes}/${cat.totalQuizzes}`}
-                              variant="neutral"
-                            />
+                    <Pressable
+                      key={cat.id}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/learn/[categoryId]',
+                          params: { categoryId: cat.id },
+                        })
+                      }
+                      style={({ pressed }) => pressed && styles.pressed}>
+                      <SurfaceCard style={styles.trackCard}>
+                        <View style={styles.trackRow}>
+                          <View style={[styles.trackIcon, { backgroundColor: iconBg }]}>
+                            <SymbolView name={cat.icon} size={22} tintColor={cat.tint} />
                           </View>
-                          <Text
-                            style={[styles.trackDescription, { color: theme.textSecondary }]}
-                            numberOfLines={2}>
-                            {cat.description}
-                          </Text>
-                          <ProgressBar progress={progress} color={cat.tint} height={6} />
+                          <View style={styles.trackBody}>
+                            <View style={styles.trackHeader}>
+                              <Text style={[styles.trackName, { color: theme.text }]}>
+                                {cat.name}
+                              </Text>
+                              <Badge
+                                label={`${cat.completedQuizzes}/${cat.totalQuizzes}`}
+                                variant="neutral"
+                              />
+                            </View>
+                            <Text
+                              style={[styles.trackDescription, { color: theme.textSecondary }]}
+                              numberOfLines={2}>
+                              {cat.description}
+                            </Text>
+                            <ProgressBar progress={progress} color={cat.tint} height={6} />
+                          </View>
                         </View>
-                      </View>
-                    </SurfaceCard>
+                      </SurfaceCard>
+                    </Pressable>
                   );
                 })
               )}
             </View>
           </View>
 
-          {/* Theme Palette & Controls */}
+          {/* Quick Navigation */}
           <View style={styles.sectionBlock}>
             <SectionHeader
-              title="UI Theme Kit"
-              subtitle="Clean colours, readable scale & rounded controls"
+              title="Quick Actions"
+              subtitle="Jump straight to learning, quizzes, or settings"
             />
-
             <SurfaceCard style={styles.designCard}>
-              <Text style={[styles.cardHeading, { color: theme.text }]}>Colour Palette</Text>
-              <View style={styles.swatchGrid}>
-                {swatches.map((swatch) => (
-                  <View key={swatch.name} style={styles.swatchItem}>
-                    <View
-                      style={[
-                        styles.swatchColor,
-                        { backgroundColor: swatch.hex, borderColor: theme.cardBorder },
-                      ]}
-                    />
-                    <Text style={[styles.swatchName, { color: theme.text }]}>{swatch.name}</Text>
-                    <Text style={[styles.swatchHex, { color: theme.textMuted }]}>{swatch.hex}</Text>
-                  </View>
-                ))}
-              </View>
-            </SurfaceCard>
-
-            <SurfaceCard style={styles.designCard}>
-              <Text style={[styles.cardHeading, { color: theme.text }]}>Typography & Actions</Text>
-              <View style={styles.typeStack}>
-                <Text style={[Typography.heading, { color: theme.text }]}>Heading • 20 / 700</Text>
-                <Text style={[Typography.title, { color: theme.text }]}>Title • 16 / 600</Text>
-                <Text style={[Typography.body, { color: theme.textSecondary }]}>
-                  Body • 15 / 400 — Generous line height for effortless reading.
-                </Text>
-              </View>
-
-              <View style={styles.badgeShowcase}>
-                <Badge label="Easy" variant="accent" />
-                <Badge label="Moderate" variant="warning" />
-                <Badge label="Hard" variant="danger" />
-                <Badge label="Info" variant="info" />
-              </View>
-
               <View style={styles.buttonShowcase}>
-                <Button label="Primary" variant="primary" style={styles.demoBtn} />
-                <Button label="Secondary" variant="secondary" style={styles.demoBtn} />
+                <Button
+                  label="Browse All Topics"
+                  variant="primary"
+                  onPress={() => router.push('/learn')}
+                  style={styles.demoBtn}
+                />
+                <Button
+                  label="Start a Quiz"
+                  variant="secondary"
+                  onPress={() => router.push('/quiz')}
+                  style={styles.demoBtn}
+                />
               </View>
-            </SurfaceCard>
-
-            <SurfaceCard style={styles.designCard}>
-              <Text style={[styles.cardHeading, { color: theme.text }]}>Roadmap</Text>
-              <View style={styles.roadmapList}>
-                {PHASE_ROADMAP.map((item, index) => (
-                  <View
-                    key={item.phase}
-                    style={[
-                      styles.roadmapRow,
-                      index < PHASE_ROADMAP.length - 1 && {
-                        borderBottomWidth: StyleSheet.hairlineWidth,
-                        borderColor: theme.cardBorder,
-                      },
-                    ]}>
-                    <View style={styles.roadmapInfo}>
-                      <Text style={[styles.roadmapPhase, { color: theme.primary }]}>
-                        {item.phase}
-                      </Text>
-                      <Text style={[styles.roadmapTitle, { color: theme.text }]}>
-                        {item.title}
-                      </Text>
-                    </View>
-                    <Badge
-                      label={item.status}
-                      variant={
-                        item.status === 'Active'
-                          ? 'accent'
-                          : item.status === 'Next'
-                            ? 'primary'
-                            : 'neutral'
-                      }
-                    />
-                  </View>
-                ))}
-              </View>
+              <Button
+                label="Open App Settings"
+                variant="ghost"
+                onPress={() => router.push('/profile/settings')}
+                fullWidth
+              />
             </SurfaceCard>
           </View>
         </View>
@@ -382,22 +328,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1,
   },
-  swatchName: {
-    ...Typography.caption,
-    fontWeight: '700',
-  },
-  swatchHex: {
-    ...Typography.caption,
-    fontSize: 11,
-  },
-  typeStack: {
-    gap: Spacing.oneHalf,
-  },
-  badgeShowcase: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-  },
   buttonShowcase: {
     flexDirection: 'row',
     gap: Spacing.twoHalf,
@@ -405,24 +335,7 @@ const styles = StyleSheet.create({
   demoBtn: {
     flex: 1,
   },
-  roadmapList: {
-    gap: Spacing.half,
-  },
-  roadmapRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.twoHalf,
-  },
-  roadmapInfo: {
-    flex: 1,
-    gap: 2,
-    paddingRight: Spacing.two,
-  },
-  roadmapPhase: {
-    ...Typography.overline,
-  },
-  roadmapTitle: {
-    ...Typography.bodyMedium,
+  pressed: {
+    opacity: 0.85,
   },
 });
