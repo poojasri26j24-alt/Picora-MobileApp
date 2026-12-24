@@ -27,6 +27,22 @@ export type CompletedChallengeRecord = {
   completedAt: string;
 };
 
+export type QuizHistoryEntry = {
+  id: string;
+  title: string;
+  categoryId: string;
+  categoryName: string;
+  difficulty: Difficulty;
+  score: number;
+  totalQuestions: number;
+  incorrectCount: number;
+  accuracyPercent: number;
+  xpEarned: number;
+  timeTakenSeconds: number;
+  completedAt: string;
+  isChallenge?: boolean;
+};
+
 export type AchievementBadge = {
   id: string;
   title: string;

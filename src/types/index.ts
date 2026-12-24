@@ -3,6 +3,7 @@ export type {
   ChallengeKind,
   CompletedChallengeRecord,
   CulturalChallenge,
+  QuizHistoryEntry,
 } from './challenge';
 export type { QuizAttemptRecord, LocalDatabaseSnapshot, QuizDatabaseClient } from './database';
 export type { LearningLevel, LearningTopic } from './learning';

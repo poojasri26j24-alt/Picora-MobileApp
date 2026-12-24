@@ -1,17 +1,22 @@
 import { SymbolView } from 'expo-symbols';
+import { useMemo } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, ProgressBar, SectionHeader, SurfaceCard } from '@/components';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
-import { WEEKLY_ACTIVITY } from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
-import { learningService } from '@/services';
+import { analyticsService, learningService } from '@/services';
 import { useAppTheme, useChallengeStore, useLibraryStore } from '@/stores';
 import type { SymbolName } from '@/types';
-import { clampProgress, formatNumber, formatStreak } from '@/utils';
-
-const MAX_BAR_XP = Math.max(...WEEKLY_ACTIVITY.map((entry) => entry.xp));
+import {
+  clampProgress,
+  formatDurationSeconds,
+  formatNumber,
+  formatStreak,
+  formatXp,
+  getDifficultyBadgeVariant,
+} from '@/utils';
 
 export function ProgressScreen() {
   const { colors: theme } = useAppTheme();
@@ -23,6 +28,7 @@ export function ProgressScreen() {
     correctAnswers,
     incorrectAnswers,
     accuracyPercent,
+    quizHistory,
     achievements,
   } = useChallengeStore();
   const { completedTopicIds } = useLibraryStore();
@@ -30,9 +36,26 @@ export function ProgressScreen() {
   const insets = useSafeAreaInsets();
   const { categories, userStats } = useQuizzes();
 
-  const totalTopicsCount = learningService.getAllTopics().length;
-  const completedTopicsCount = completedTopicIds.length;
-  const topicCompletionRatio = clampProgress(completedTopicsCount, totalTopicsCount);
+  const categoryPerformance = useMemo(
+    () => analyticsService.getCategoryPerformance(quizHistory),
+    [quizHistory],
+  );
+  const weeklyActivity = useMemo(
+    () => analyticsService.getWeeklyActivity(quizHistory),
+    [quizHistory],
+  );
+  const scoreImprovement = useMemo(
+    () => analyticsService.getScoreImprovement(quizHistory),
+    [quizHistory],
+  );
+  const learningCompletion = useMemo(
+    () => analyticsService.getLearningCompletion(completedTopicIds),
+    [completedTopicIds],
+  );
+
+  const maxWeeklyXp = Math.max(100, ...weeklyActivity.map((entry) => entry.xp));
+  const totalWeeklyXp = weeklyActivity.reduce((sum, entry) => sum + entry.xp, 0);
+  const totalWeeklyQuizzes = weeklyActivity.reduce((sum, entry) => sum + entry.quizzes, 0);
 
   const metricCards: {
     id: string;
@@ -82,8 +105,8 @@ export function ProgressScreen() {
     {
       id: 'completed-topics',
       label: 'Completed Topics',
-      value: `${completedTopicsCount}/${totalTopicsCount}`,
-      sublabel: `${Math.round(topicCompletionRatio * 100)}% read`,
+      value: `${learningCompletion.completedTopics}/${learningCompletion.totalTopics}`,
+      sublabel: `${learningCompletion.completionPercent}% read`,
       icon: { ios: 'book.fill', android: 'auto_stories', web: 'auto_stories' },
       tint: theme.primary,
       muted: theme.primaryMuted,
@@ -125,11 +148,12 @@ export function ProgressScreen() {
             </Text>
             <Text style={[styles.title, { color: theme.text }]}>Progress Dashboard</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Live overview of your quiz accuracy, points, completed topics, and daily streak.
+              Real-time charts, category scores, quiz history, and learning completion from your
+              saved attempts.
             </Text>
           </View>
 
-          {/* Top Summary Strip: Accuracy, Total Points, Streak */}
+          {/* Top Summary Strip */}
           <SurfaceCard variant="elevated" style={styles.heroSummaryCard}>
             <View style={styles.heroMetricsRow}>
               <View style={styles.heroMetricCell}>
@@ -172,7 +196,7 @@ export function ProgressScreen() {
           <View style={styles.sectionBlock}>
             <SectionHeader
               title="Performance Breakdown"
-              subtitle="Updated automatically after every quiz & lesson"
+              subtitle="Computed directly from your saved quiz & lesson records"
             />
             <View style={styles.metricsGrid}>
               {metricCards.map((item) => (
@@ -192,46 +216,149 @@ export function ProgressScreen() {
             </View>
           </View>
 
-          {/* Weekly Activity Chart */}
+          {/* Weekly Activity Chart (from saved quiz timestamps) */}
           <SurfaceCard style={styles.chartCard}>
             <View style={styles.chartHeader}>
-              <View>
-                <Text style={[styles.cardTitle, { color: theme.text }]}>Weekly Points</Text>
+              <View style={styles.chartTitleBlock}>
+                <Text style={[styles.cardTitle, { color: theme.text }]}>Weekly Activity</Text>
                 <Text style={[styles.cardCaption, { color: theme.textMuted }]}>
-                  {WEEKLY_ACTIVITY.reduce((sum, item) => sum + item.xp, 0)} XP earned this week
+                  {formatNumber(totalWeeklyXp)} XP across {totalWeeklyQuizzes} quizzes
                 </Text>
               </View>
-              <Badge label="Last 7 days" variant="neutral" />
+              <Badge label="7-Day Window" variant="primary" />
             </View>
             <View style={styles.barsRow}>
-              {WEEKLY_ACTIVITY.map((entry) => {
-                const heightPercent = Math.round((entry.xp / MAX_BAR_XP) * 100);
-                const isPeak = entry.xp === MAX_BAR_XP;
+              {weeklyActivity.map((entry) => {
+                const heightPercent =
+                  entry.xp > 0 ? Math.max(10, Math.round((entry.xp / maxWeeklyXp) * 100)) : 4;
+                const isActive = entry.xp > 0;
+                const isPeak = entry.xp > 0 && entry.xp === maxWeeklyXp;
+
                 return (
-                  <View key={entry.day} style={styles.barColumn}>
+                  <View key={entry.dateKey} style={styles.barColumn}>
+                    <Text style={[styles.barValueLabel, { color: theme.textMuted }]}>
+                      {entry.xp > 0 ? entry.xp : ''}
+                    </Text>
                     <View style={[styles.barTrack, { backgroundColor: theme.backgroundElement }]}>
                       <View
                         style={[
                           styles.barFill,
                           {
                             height: `${heightPercent}%`,
-                            backgroundColor: isPeak ? theme.primary : theme.info,
+                            backgroundColor: isPeak
+                              ? theme.primary
+                              : isActive
+                                ? theme.info
+                                : theme.cardBorder,
                           },
                         ]}
                       />
                     </View>
-                    <Text style={[styles.barLabel, { color: theme.textMuted }]}>{entry.day}</Text>
+                    <Text style={[styles.barLabel, { color: theme.textMuted }]}>
+                      {entry.dayLabel}
+                    </Text>
                   </View>
                 );
               })}
             </View>
           </SurfaceCard>
 
-          {/* Topic Mastery by Category */}
+          {/* Score Improvement Trend */}
+          <SurfaceCard style={styles.chartCard}>
+            <View style={styles.chartHeader}>
+              <View style={styles.chartTitleBlock}>
+                <Text style={[styles.cardTitle, { color: theme.text }]}>Score Improvement</Text>
+                <Text style={[styles.cardCaption, { color: theme.textMuted }]}>
+                  Latest {scoreImprovement.latestAccuracy}% • Best {scoreImprovement.bestAccuracy}%
+                </Text>
+              </View>
+              <Badge
+                label={
+                  scoreImprovement.deltaPercent > 0
+                    ? `+${scoreImprovement.deltaPercent}% trend`
+                    : scoreImprovement.deltaPercent < 0
+                      ? `${scoreImprovement.deltaPercent}% trend`
+                      : 'Steady'
+                }
+                variant={
+                  scoreImprovement.deltaPercent > 0
+                    ? 'accent'
+                    : scoreImprovement.deltaPercent < 0
+                      ? 'warning'
+                      : 'neutral'
+                }
+              />
+            </View>
+
+            <View style={styles.barsRow}>
+              {scoreImprovement.points.map((point) => (
+                <View key={point.id} style={styles.barColumn}>
+                  <Text style={[styles.barValueLabel, { color: theme.textMuted }]}>
+                    {point.accuracyPercent}%
+                  </Text>
+                  <View style={[styles.barTrack, { backgroundColor: theme.backgroundElement }]}>
+                    <View
+                      style={[
+                        styles.barFill,
+                        {
+                          height: `${Math.max(10, point.accuracyPercent)}%`,
+                          backgroundColor:
+                            point.accuracyPercent >= 80
+                              ? theme.accent
+                              : point.accuracyPercent >= 60
+                                ? theme.primary
+                                : theme.warning,
+                        },
+                      ]}
+                    />
+                  </View>
+                  <Text style={[styles.barLabel, { color: theme.textMuted }]}>{point.label}</Text>
+                </View>
+              ))}
+            </View>
+          </SurfaceCard>
+
+          {/* Category-wise Performance Chart */}
           <View style={styles.sectionBlock}>
             <SectionHeader
-              title="Category Mastery"
-              subtitle="Completed topics across all 10 cultural subjects"
+              title="Category Performance"
+              subtitle="Average accuracy across attempted categories"
+            />
+            <SurfaceCard style={styles.masteryCard}>
+              {categoryPerformance.map((point, index) => (
+                <View
+                  key={point.categoryId}
+                  style={[
+                    styles.masteryRow,
+                    index < categoryPerformance.length - 1 && {
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderColor: theme.cardBorder,
+                    },
+                  ]}>
+                  <View style={styles.masteryTop}>
+                    <Text style={[styles.masteryName, { color: theme.text }]} numberOfLines={1}>
+                      {point.categoryName}
+                    </Text>
+                    <Text style={[styles.masteryCount, { color: point.tint }]}>
+                      {point.averageAccuracy}% ({point.attempts}{' '}
+                      {point.attempts === 1 ? 'quiz' : 'quizzes'})
+                    </Text>
+                  </View>
+                  <ProgressBar
+                    progress={point.averageAccuracy / 100}
+                    color={point.tint}
+                    height={8}
+                  />
+                </View>
+              ))}
+            </SurfaceCard>
+          </View>
+
+          {/* Learning Completion Statistics */}
+          <View style={styles.sectionBlock}>
+            <SectionHeader
+              title="Learning Completion"
+              subtitle={`${learningCompletion.completedTopics} of ${learningCompletion.totalTopics} topics (${learningCompletion.completionPercent}%) • ${learningCompletion.completedCategoriesCount} full categories`}
             />
             <SurfaceCard style={styles.masteryCard}>
               {categories.map((cat, index) => {
@@ -262,6 +389,57 @@ export function ProgressScreen() {
                 );
               })}
             </SurfaceCard>
+          </View>
+
+          {/* Quiz History */}
+          <View style={styles.sectionBlock}>
+            <SectionHeader
+              title="Quiz History"
+              subtitle={`${quizHistory.length} saved ${quizHistory.length === 1 ? 'attempt' : 'attempts'}`}
+            />
+            <View style={styles.badgeList}>
+              {quizHistory.slice(0, 8).map((entry) => (
+                <SurfaceCard key={entry.id} style={styles.historyCard}>
+                  <View style={styles.historyTop}>
+                    <View style={styles.historyBadges}>
+                      <Badge label={entry.categoryName} variant="primary" />
+                      <Badge
+                        label={entry.difficulty}
+                        variant={getDifficultyBadgeVariant(entry.difficulty)}
+                      />
+                    </View>
+                    <Text
+                      style={[
+                        styles.historyAccuracy,
+                        {
+                          color:
+                            entry.accuracyPercent >= 80
+                              ? theme.accent
+                              : entry.accuracyPercent >= 60
+                                ? theme.primary
+                                : theme.warning,
+                        },
+                      ]}>
+                      {entry.accuracyPercent}%
+                    </Text>
+                  </View>
+
+                  <Text style={[styles.historyTitle, { color: theme.text }]} numberOfLines={1}>
+                    {entry.title}
+                  </Text>
+
+                  <View style={styles.historyFooter}>
+                    <Text style={[styles.historyMeta, { color: theme.textMuted }]}>
+                      Score {entry.score}/{entry.totalQuestions} •{' '}
+                      {formatDurationSeconds(entry.timeTakenSeconds)}
+                    </Text>
+                    <Text style={[styles.historyXp, { color: theme.primary }]}>
+                      {entry.xpEarned > 0 ? formatXp(entry.xpEarned) : 'Practice'}
+                    </Text>
+                  </View>
+                </SurfaceCard>
+              ))}
+            </View>
           </View>
 
           {/* Achievement Badges */}
@@ -410,6 +588,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.two,
   },
+  chartTitleBlock: {
+    flex: 1,
+    gap: 2,
+  },
   cardTitle: {
     ...Typography.title,
   },
@@ -420,19 +602,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    gap: Spacing.two,
-    height: 132,
+    gap: Spacing.oneHalf,
+    height: 150,
   },
   barColumn: {
     flex: 1,
     alignItems: 'center',
-    gap: Spacing.oneHalf,
+    gap: 4,
     height: '100%',
+  },
+  barValueLabel: {
+    ...Typography.caption,
+    fontSize: 10.5,
+    minHeight: 14,
   },
   barTrack: {
     flex: 1,
     width: '72%',
-    maxWidth: 28,
+    maxWidth: 26,
     borderRadius: Radius.pill,
     justifyContent: 'flex-end',
     overflow: 'hidden',
@@ -460,9 +647,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: Spacing.two,
   },
   masteryName: {
     ...Typography.bodyMedium,
+    flex: 1,
   },
   masteryCount: {
     ...Typography.caption,
@@ -470,6 +659,43 @@ const styles = StyleSheet.create({
   },
   badgeList: {
     gap: Spacing.twoHalf,
+  },
+  historyCard: {
+    gap: Spacing.oneHalf,
+    padding: Spacing.three,
+  },
+  historyTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  historyBadges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.oneHalf,
+    flexWrap: 'wrap',
+    flex: 1,
+  },
+  historyAccuracy: {
+    ...Typography.title,
+    fontWeight: '800',
+  },
+  historyTitle: {
+    ...Typography.title,
+  },
+  historyFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  historyMeta: {
+    ...Typography.caption,
+  },
+  historyXp: {
+    ...Typography.caption,
+    fontWeight: '700',
   },
   achievementCard: {
     flexDirection: 'row',

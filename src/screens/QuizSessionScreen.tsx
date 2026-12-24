@@ -137,8 +137,6 @@ export function QuizSessionScreen({
       ? Math.min(elapsedSeconds, timeLimitSeconds)
       : elapsedSeconds;
 
-    recordQuizOutcome({ correct, incorrect });
-
     let finalXp = xpEarned;
     let isDuplicate = false;
 
@@ -155,6 +153,18 @@ export function QuizSessionScreen({
     } else {
       awardStandardQuizPoints(xpEarned);
     }
+
+    recordQuizOutcome({
+      title: headerTitle,
+      categoryId,
+      difficulty,
+      correct,
+      incorrect,
+      totalQuestions: totalCount,
+      xpEarned: finalXp,
+      timeTakenSeconds: finalElapsed,
+      isChallenge: Boolean(challengeId),
+    });
 
     setAwardedXp(finalXp);
     setDuplicateRewardBlocked(isDuplicate);
@@ -175,6 +185,7 @@ export function QuizSessionScreen({
     challengeId,
     difficulty,
     elapsedSeconds,
+    headerTitle,
     questions,
     recordChallengeCompletion,
     recordQuizOutcome,

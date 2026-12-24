@@ -7,8 +7,13 @@ import {
   type ReactNode,
 } from 'react';
 
-import { ALL_CHALLENGES, TODAY_DATE_KEY, USER_STATS } from '@/data';
-import type { AchievementBadge, CompletedChallengeRecord } from '@/types';
+import { ALL_CHALLENGES, QUIZ_CATEGORIES, TODAY_DATE_KEY } from '@/data';
+import type {
+  AchievementBadge,
+  CompletedChallengeRecord,
+  Difficulty,
+  QuizHistoryEntry,
+} from '@/types';
 
 export type CompleteChallengeInput = {
   challengeId: string;
@@ -24,9 +29,103 @@ export type CompleteChallengeResult = {
 };
 
 export type QuizOutcomeInput = {
+  title: string;
+  categoryId: string;
+  difficulty: Difficulty;
   correct: number;
   incorrect: number;
+  totalQuestions: number;
+  xpEarned: number;
+  timeTakenSeconds: number;
+  isChallenge?: boolean;
 };
+
+const INITIAL_QUIZ_HISTORY: QuizHistoryEntry[] = [
+  {
+    id: 'hist-1',
+    title: 'Tamil Culture & Sangam Classics',
+    categoryId: 'tamil-culture',
+    categoryName: 'Tamil Culture',
+    difficulty: 'Moderate',
+    score: 9,
+    totalQuestions: 10,
+    incorrectCount: 1,
+    accuracyPercent: 90,
+    xpEarned: 130,
+    timeTakenSeconds: 142,
+    completedAt: '2026-12-24T10:15:00.000Z',
+  },
+  {
+    id: 'hist-2',
+    title: 'Monuments & Temple Wonders',
+    categoryId: 'monuments-architecture',
+    categoryName: 'Monuments & Architecture',
+    difficulty: 'Hard',
+    score: 8,
+    totalQuestions: 10,
+    incorrectCount: 2,
+    accuracyPercent: 80,
+    xpEarned: 144,
+    timeTakenSeconds: 168,
+    completedAt: '2026-12-23T17:40:00.000Z',
+  },
+  {
+    id: 'hist-3',
+    title: 'Festivals of India & Light',
+    categoryId: 'festivals',
+    categoryName: 'Festivals',
+    difficulty: 'Easy',
+    score: 9,
+    totalQuestions: 10,
+    incorrectCount: 1,
+    accuracyPercent: 90,
+    xpEarned: 90,
+    timeTakenSeconds: 112,
+    completedAt: '2026-12-22T15:10:00.000Z',
+  },
+  {
+    id: 'hist-4',
+    title: 'Cultural Pluralism & Syncretism',
+    categoryId: 'indian-culture',
+    categoryName: 'Indian Culture',
+    difficulty: 'Moderate',
+    score: 7,
+    totalQuestions: 10,
+    incorrectCount: 3,
+    accuracyPercent: 70,
+    xpEarned: 110,
+    timeTakenSeconds: 155,
+    completedAt: '2026-12-21T11:20:00.000Z',
+  },
+  {
+    id: 'hist-5',
+    title: 'World Culture & Global Heritage',
+    categoryId: 'world-culture',
+    categoryName: 'World Culture',
+    difficulty: 'Moderate',
+    score: 6,
+    totalQuestions: 10,
+    incorrectCount: 4,
+    accuracyPercent: 60,
+    xpEarned: 95,
+    timeTakenSeconds: 174,
+    completedAt: '2026-12-20T09:45:00.000Z',
+  },
+  {
+    id: 'hist-6',
+    title: 'Languages, Scripts & Literature',
+    categoryId: 'languages-literature',
+    categoryName: 'Languages & Literature',
+    difficulty: 'Easy',
+    score: 8,
+    totalQuestions: 10,
+    incorrectCount: 2,
+    accuracyPercent: 80,
+    xpEarned: 85,
+    timeTakenSeconds: 118,
+    completedAt: '2026-12-19T18:30:00.000Z',
+  },
+];
 
 type ChallengeStoreContextValue = {
   totalPoints: number;
@@ -36,6 +135,7 @@ type ChallengeStoreContextValue = {
   correctAnswers: number;
   incorrectAnswers: number;
   accuracyPercent: number;
+  quizHistory: QuizHistoryEntry[];
   completedChallenges: Record<string, CompletedChallengeRecord>;
   completedChallengeCount: number;
   achievements: AchievementBadge[];
@@ -49,20 +149,25 @@ type ChallengeStoreContextValue = {
 const ChallengeStoreContext = createContext<ChallengeStoreContextValue | null>(null);
 
 export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
-  const [totalPoints, setTotalPoints] = useState<number>(USER_STATS.totalXp);
-  const [streakDays, setStreakDays] = useState<number>(USER_STATS.streakDays);
-  const [totalQuizzesTaken, setTotalQuizzesTaken] = useState<number>(12);
-  const [correctAnswers, setCorrectAnswers] = useState<number>(106);
-  const [incorrectAnswers, setIncorrectAnswers] = useState<number>(14);
+  const [totalPoints, setTotalPoints] = useState<number>(1240);
+  const [streakDays, setStreakDays] = useState<number>(7);
+  const [quizHistory, setQuizHistory] = useState<QuizHistoryEntry[]>(INITIAL_QUIZ_HISTORY);
   const [completedChallenges, setCompletedChallenges] = useState<
     Record<string, CompletedChallengeRecord>
   >({});
 
+  const totalQuizzesTaken = quizHistory.length;
+  const correctAnswers = useMemo(
+    () => quizHistory.reduce((sum, entry) => sum + entry.score, 0),
+    [quizHistory],
+  );
+  const incorrectAnswers = useMemo(
+    () => quizHistory.reduce((sum, entry) => sum + entry.incorrectCount, 0),
+    [quizHistory],
+  );
   const questionsAnswered = correctAnswers + incorrectAnswers;
   const accuracyPercent =
-    questionsAnswered > 0
-      ? Math.round((correctAnswers / questionsAnswered) * 100)
-      : USER_STATS.accuracyPercent;
+    questionsAnswered > 0 ? Math.round((correctAnswers / questionsAnswered) * 100) : 0;
 
   const isChallengeCompleted = useCallback(
     (challengeId: string) => completedChallenges[challengeId] !== undefined,
@@ -75,9 +180,29 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const recordQuizOutcome = useCallback((outcome: QuizOutcomeInput) => {
-    setTotalQuizzesTaken((prev) => prev + 1);
-    setCorrectAnswers((prev) => prev + Math.max(0, outcome.correct));
-    setIncorrectAnswers((prev) => prev + Math.max(0, outcome.incorrect));
+    const category = QUIZ_CATEGORIES.find((c) => c.id === outcome.categoryId);
+    const accuracy =
+      outcome.totalQuestions > 0
+        ? Math.round((outcome.correct / outcome.totalQuestions) * 100)
+        : 0;
+
+    const entry: QuizHistoryEntry = {
+      id: `hist-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      title: outcome.title,
+      categoryId: outcome.categoryId,
+      categoryName: category?.name ?? 'Mixed Culture',
+      difficulty: outcome.difficulty,
+      score: outcome.correct,
+      totalQuestions: outcome.totalQuestions,
+      incorrectCount: outcome.incorrect,
+      accuracyPercent: accuracy,
+      xpEarned: outcome.xpEarned,
+      timeTakenSeconds: outcome.timeTakenSeconds,
+      completedAt: new Date().toISOString(),
+      isChallenge: outcome.isChallenge,
+    };
+
+    setQuizHistory((prev) => [entry, ...prev]);
   }, []);
 
   const recordChallengeCompletion = useCallback(
@@ -127,9 +252,7 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
 
   const achievements = useMemo<AchievementBadge[]>(() => {
     const hasDaily = isChallengeCompleted(`daily-challenge-${TODAY_DATE_KEY}`);
-    const hasHighAccuracy = Object.values(completedChallenges).some(
-      (record) => record.accuracyPercent >= 80,
-    );
+    const hasHighAccuracy = quizHistory.some((entry) => entry.accuracyPercent >= 80);
 
     return [
       {
@@ -159,7 +282,7 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
       {
         id: 'sharpshooter',
         title: 'Cultural Sharpshooter',
-        description: 'Score 80%+ accuracy on any timed challenge',
+        description: 'Score 80%+ accuracy on any quiz or challenge',
         icon: {
           ios: 'checkmark.seal.fill',
           android: 'verified',
@@ -167,7 +290,7 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
         },
         tintKey: 'accent',
         mutedKey: 'accentMuted',
-        unlocked: hasHighAccuracy || accuracyPercent >= 85,
+        unlocked: hasHighAccuracy,
         progressLabel: hasHighAccuracy ? 'Unlocked' : '80%+ needed',
       },
       {
@@ -186,10 +309,9 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
       },
     ];
   }, [
-    accuracyPercent,
     completedChallengeCount,
-    completedChallenges,
     isChallengeCompleted,
+    quizHistory,
     streakDays,
   ]);
 
@@ -202,6 +324,7 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
       correctAnswers,
       incorrectAnswers,
       accuracyPercent,
+      quizHistory,
       completedChallenges,
       completedChallengeCount,
       achievements,
@@ -219,6 +342,7 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
       correctAnswers,
       incorrectAnswers,
       accuracyPercent,
+      quizHistory,
       completedChallenges,
       completedChallengeCount,
       achievements,
