@@ -1,5 +1,5 @@
-import { ExploreScreen } from '@/screens';
+import { Redirect } from 'expo-router';
 
-export default function ExploreRoute() {
-  return <ExploreScreen />;
+export default function ExploreRedirect() {
+  return <Redirect href="/learn" />;
 }

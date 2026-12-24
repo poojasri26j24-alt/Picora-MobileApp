@@ -1,4 +1,5 @@
 export { APP_NAME, APP_TAGLINE, APP_VERSION } from './brand';
+export { MAIN_TABS } from './navigation';
 export {
   BottomTabInset,
   Breakpoints,

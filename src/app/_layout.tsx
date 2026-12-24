@@ -27,7 +27,7 @@ function AppShell() {
 
   const handleExploreTopics = useCallback(() => {
     setStage('main');
-    router.replace('/explore');
+    router.replace('/learn');
   }, []);
 
   return (

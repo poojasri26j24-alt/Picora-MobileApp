@@ -1,6 +1,6 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
-import { AppAssets } from '@/assets';
+import { MAIN_TABS } from '@/constants';
 import { useAppTheme } from '@/stores';
 
 export default function AppTabs() {
@@ -15,15 +15,12 @@ export default function AppTabs() {
         default: { color: colors.textMuted },
         selected: { color: colors.primary },
       }}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={AppAssets.tabIcons.home} renderingMode="template" />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={AppAssets.tabIcons.explore} renderingMode="template" />
-      </NativeTabs.Trigger>
+      {MAIN_TABS.map((tab) => (
+        <NativeTabs.Trigger key={tab.name} name={tab.name}>
+          <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf={tab.icon.ios} md={tab.icon.android} />
+        </NativeTabs.Trigger>
+      ))}
     </NativeTabs>
   );
 }

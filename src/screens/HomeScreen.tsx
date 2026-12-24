@@ -192,7 +192,7 @@ export function HomeScreen() {
               title="Topics"
               subtitle="Pick a subject to explore"
               actionLabel="See all"
-              onActionPress={() => router.push('/explore')}
+              onActionPress={() => router.push('/learn')}
             />
 
             <View style={[styles.categoryGrid, { gap: categoryGap }]}>
@@ -208,7 +208,7 @@ export function HomeScreen() {
                       { width: categoryItemBasis },
                       pressed && styles.pressed,
                     ]}
-                    onPress={() => router.push('/explore')}>
+                    onPress={() => router.push('/learn')}>
                     <SurfaceCard style={styles.categoryCard}>
                       <View style={[styles.categoryIcon, { backgroundColor: iconBg }]}>
                         <SymbolView name={category.icon} size={20} tintColor={category.tint} />

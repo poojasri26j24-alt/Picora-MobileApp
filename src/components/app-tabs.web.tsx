@@ -6,12 +6,13 @@ import {
   TabTriggerSlotProps,
   TabListProps,
 } from 'expo-router/ui';
+import { SymbolView } from 'expo-symbols';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { QuizoraLogo } from '@/components/ui/quizora-logo';
-import { getElevation, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
+import { getElevation, MAIN_TABS, MaxContentWidth, Radius, Spacing } from '@/constants';
 import { useAppTheme } from '@/stores';
+import type { SymbolName } from '@/types';
 
 export default function AppTabs() {
   return (
@@ -19,12 +20,11 @@ export default function AppTabs() {
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
-          </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
-          </TabTrigger>
+          {MAIN_TABS.map((tab) => (
+            <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
+              <TabButton icon={tab.icon}>{tab.label}</TabButton>
+            </TabTrigger>
+          ))}
         </CustomTabList>
       </TabList>
     </Tabs>
@@ -32,24 +32,27 @@ export default function AppTabs() {
 }
 
 type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
-  Pick<ComponentProps<typeof Pressable>, 'ref'>;
+  Pick<ComponentProps<typeof Pressable>, 'ref'> & {
+    icon: SymbolName;
+  };
 
-export function TabButton({ children, isFocused, ...props }: TabButtonProps) {
+export function TabButton({ children, isFocused, icon, ...props }: TabButtonProps) {
   const { colors } = useAppTheme();
+  const tint = isFocused ? colors.primary : colors.textMuted;
 
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
+    <Pressable {...props} style={({ pressed }) => [styles.tabPressable, pressed && styles.pressed]}>
       <View
         style={[
           styles.tabButtonView,
-          {
-            backgroundColor: isFocused ? colors.primaryMuted : 'transparent',
-          },
+          { backgroundColor: isFocused ? colors.primaryMuted : 'transparent' },
         ]}>
+        <SymbolView name={icon} size={20} tintColor={tint} />
         <Text
+          numberOfLines={1}
           style={[
-            Typography.bodyMedium,
-            { color: isFocused ? colors.primary : colors.textSecondary },
+            styles.tabLabel,
+            { color: tint, fontWeight: isFocused ? '700' : '500' },
           ]}>
           {children}
         </Text>
@@ -69,10 +72,7 @@ export function CustomTabList(props: TabListProps) {
           getElevation('md', isDark),
           { backgroundColor: colors.card, borderColor: colors.cardBorder },
         ]}>
-        <View style={styles.brandSlot}>
-          <QuizoraLogo size="sm" />
-        </View>
-        <View style={styles.triggersRow}>{props.children}</View>
+        {props.children}
       </View>
     </View>
   );
@@ -81,39 +81,42 @@ export function CustomTabList(props: TabListProps) {
 const styles = StyleSheet.create({
   tabListContainer: {
     position: 'absolute',
-    bottom: Spacing.threeHalf,
+    bottom: Spacing.three,
     width: '100%',
-    paddingHorizontal: Spacing.threeHalf,
+    paddingHorizontal: Spacing.twoHalf,
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
   },
   innerContainer: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.pill,
+    paddingVertical: Spacing.oneHalf,
+    paddingHorizontal: Spacing.oneHalf,
+    borderRadius: Radius.xl,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     flexGrow: 1,
-    gap: Spacing.two,
+    gap: Spacing.half,
     maxWidth: MaxContentWidth,
   },
-  brandSlot: {
-    marginRight: 'auto',
-  },
-  triggersRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
+  tabPressable: {
+    flex: 1,
   },
   pressed: {
     opacity: 0.78,
   },
   tabButtonView: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.threeHalf,
-    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    paddingVertical: Spacing.oneHalf,
+    paddingHorizontal: Spacing.one,
+    borderRadius: Radius.lg,
+    minHeight: 52,
+  },
+  tabLabel: {
+    fontSize: 11,
+    lineHeight: 14,
   },
 });

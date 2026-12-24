@@ -83,7 +83,8 @@ export const DAILY_CHALLENGE: FeaturedQuiz = {
   title: 'Lightning Mixed Trivia',
   categoryId: 'mixed',
   categoryName: 'Daily Mix',
-  description: 'A fast-paced blend of tech, science, geography, and reasoning to keep your streak alive.',
+  description:
+    'A fast-paced blend of tech, science, geography, and reasoning to keep your streak alive.',
   difficulty: 'Medium',
   questionCount: 10,
   durationMinutes: 5,
@@ -97,7 +98,8 @@ export const FEATURED_QUIZZES: FeaturedQuiz[] = [
     title: 'React Native & TypeScript Essentials',
     categoryId: 'tech',
     categoryName: 'Technology',
-    description: 'Test your grasp of components, hooks, strict types, and mobile navigation patterns.',
+    description:
+      'Test your grasp of components, hooks, strict types, and mobile navigation patterns.',
     difficulty: 'Easy',
     questionCount: 8,
     durationMinutes: 4,
@@ -130,7 +132,8 @@ export const FEATURED_QUIZZES: FeaturedQuiz[] = [
     title: 'Logic Puzzles & AI Thinking',
     categoryId: 'logic',
     categoryName: 'Logic & AI',
-    description: 'Challenge yourself with deduction traps, probability twists, and reasoning scenarios.',
+    description:
+      'Challenge yourself with deduction traps, probability twists, and reasoning scenarios.',
     difficulty: 'Hard',
     questionCount: 10,
     durationMinutes: 8,
@@ -141,7 +144,8 @@ export const FEATURED_QUIZZES: FeaturedQuiz[] = [
     title: 'Civilizations & Turning Points',
     categoryId: 'history',
     categoryName: 'History',
-    description: 'From Mesopotamia to the Printing Press — trace the ideas that transformed society.',
+    description:
+      'From Mesopotamia to the Printing Press — trace the ideas that transformed society.',
     difficulty: 'Medium',
     questionCount: 10,
     durationMinutes: 6,
@@ -160,8 +164,53 @@ export const FEATURED_QUIZZES: FeaturedQuiz[] = [
   },
 ];
 
+export const WEEKLY_ACTIVITY = [
+  { day: 'Mon', xp: 140 },
+  { day: 'Tue', xp: 210 },
+  { day: 'Wed', xp: 120 },
+  { day: 'Thu', xp: 260 },
+  { day: 'Fri', xp: 190 },
+  { day: 'Sat', xp: 150 },
+  { day: 'Sun', xp: 170 },
+] as const;
+
+export const ACHIEVEMENTS = [
+  {
+    id: 'streak-7',
+    title: '7-Day Streak',
+    subtitle: 'Played quizzes every day for a week',
+    unlocked: true,
+    tintKey: 'warning' as const,
+    mutedKey: 'warningMuted' as const,
+  },
+  {
+    id: 'accuracy-85',
+    title: 'Sharp Mind',
+    subtitle: 'Maintained 85%+ overall accuracy',
+    unlocked: true,
+    tintKey: 'accent' as const,
+    mutedKey: 'accentMuted' as const,
+  },
+  {
+    id: 'xp-1000',
+    title: 'Rising Explorer',
+    subtitle: 'Earned over 1,000 total XP',
+    unlocked: true,
+    tintKey: 'primary' as const,
+    mutedKey: 'primaryMuted' as const,
+  },
+  {
+    id: 'master-all',
+    title: 'Culture Scholar',
+    subtitle: 'Complete every quiz across 6 topics',
+    unlocked: false,
+    tintKey: 'info' as const,
+    mutedKey: 'infoMuted' as const,
+  },
+] as const;
+
 export const PHASE_ROADMAP = [
-  { phase: 'Phase 1', title: 'Project Setup & Design System', status: 'Active' as const },
+  { phase: 'Phase 1', title: 'Setup, Theme, Splash & Navigation', status: 'Active' as const },
   { phase: 'Phase 2', title: 'Interactive Quiz Engine & Timer', status: 'Next' as const },
   { phase: 'Phase 3', title: 'Local Persistence & Leaderboards', status: 'Planned' as const },
 ];
