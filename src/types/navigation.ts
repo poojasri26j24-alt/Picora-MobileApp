@@ -1,4 +1,4 @@
-export type AppRoute = '/' | '/explore';
+export type AppRoute = '/' | '/explore' | '/welcome';
 
 export type TabItemConfig = {
   name: string;

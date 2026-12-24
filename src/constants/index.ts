@@ -1,3 +1,4 @@
+export { APP_NAME, APP_TAGLINE, APP_VERSION } from './brand';
 export {
   BottomTabInset,
   Breakpoints,
