@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useEffect, useMemo } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,20 +8,29 @@ import { Badge, Button, ProgressBar, SurfaceCard } from '@/components';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
 import { useResponsive } from '@/hooks';
 import { learningService } from '@/services';
-import { useAppTheme } from '@/stores';
+import { useAppTheme, useLibraryStore } from '@/stores';
 import { clampProgress } from '@/utils';
 
 export type CategoryDetailScreenProps = {
   categoryId: string;
+  initialTopicId?: string;
 };
 
-export function CategoryDetailScreen({ categoryId }: CategoryDetailScreenProps) {
+export function CategoryDetailScreen({ categoryId, initialTopicId }: CategoryDetailScreenProps) {
   const { colors: theme, isDark } = useAppTheme();
   const { horizontalPadding, sectionGap } = useResponsive();
   const insets = useSafeAreaInsets();
+  const { isBookmarked, toggleBookmark, recordRecentlyViewed } = useLibraryStore();
 
-  const category = learningService.getCategoryById(categoryId);
-  const topics = learningService.getTopicsByCategory(categoryId);
+  const category = useMemo(() => learningService.getCategoryById(categoryId), [categoryId]);
+  const topics = useMemo(() => learningService.getTopicsByCategory(categoryId), [categoryId]);
+
+  useEffect(() => {
+    const targetId = initialTopicId ?? topics[0]?.id;
+    if (targetId) {
+      recordRecentlyViewed(targetId);
+    }
+  }, [initialTopicId, recordRecentlyViewed, topics]);
 
   const bottomPadding =
     (Platform.OS === 'web' ? 96 : insets.bottom + BottomTabInset) + Spacing.four;
@@ -108,13 +118,62 @@ export function CategoryDetailScreen({ categoryId }: CategoryDetailScreenProps) 
 
           {/* Topics */}
           <View style={styles.topicsList}>
-            {topics.map((topic, idx) => (
-              <SurfaceCard key={topic.id} style={styles.topicCard}>
-                {/* Topic Meta & Title */}
-                <View style={styles.topicHeader}>
-                  <View style={styles.topicMetaRow}>
-                    <Badge label={`Topic ${idx + 1}`} variant="primary" />
-                    <Badge label={topic.level} variant="neutral" />
+            {topics.map((topic, idx) => {
+              const saved = isBookmarked(topic.id);
+              const isSelected = initialTopicId === topic.id;
+
+              return (
+                <SurfaceCard
+                  key={topic.id}
+                  style={[
+                    styles.topicCard,
+                    isSelected && { borderColor: category.tint, borderWidth: 1.5 },
+                  ]}>
+                  {/* Topic Meta, Bookmark & Title */}
+                  <View style={styles.topicHeader}>
+                    <View style={styles.topicTopBar}>
+                      <View style={styles.topicMetaRow}>
+                        <Badge label={`Topic ${idx + 1}`} variant="primary" />
+                        <Badge label={topic.level} variant="neutral" />
+                        {saved ? <Badge label="Saved" variant="accent" /> : null}
+                      </View>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          saved
+                            ? `Remove ${topic.title} from bookmarks`
+                            : `Save ${topic.title}`
+                        }
+                        hitSlop={10}
+                        onPress={() => toggleBookmark(topic.id)}
+                        style={({ pressed }) => [
+                          styles.bookmarkButton,
+                          {
+                            backgroundColor: saved
+                              ? theme.primaryMuted
+                              : theme.backgroundElement,
+                          },
+                          pressed && styles.pressed,
+                        ]}>
+                        <SymbolView
+                          name={
+                            saved
+                              ? {
+                                  ios: 'bookmark.fill',
+                                  android: 'bookmark_added',
+                                  web: 'bookmark_added',
+                                }
+                              : {
+                                  ios: 'bookmark',
+                                  android: 'bookmark_add',
+                                  web: 'bookmark_add',
+                                }
+                          }
+                          size={18}
+                          tintColor={saved ? theme.primary : theme.textMuted}
+                        />
+                      </Pressable>
+                    </View>
                     <View style={styles.readTimeRow}>
                       <SymbolView
                         name={{ ios: 'clock', android: 'schedule', web: 'schedule' }}
@@ -125,95 +184,93 @@ export function CategoryDetailScreen({ categoryId }: CategoryDetailScreenProps) 
                         {topic.readingMinutes} min read
                       </Text>
                     </View>
+                    <Text style={[styles.topicTitle, { color: theme.text }]}>{topic.title}</Text>
                   </View>
-                  <Text style={[styles.topicTitle, { color: theme.text }]}>{topic.title}</Text>
-                </View>
 
-                {/* Introduction */}
-                <View style={styles.block}>
-                  <Text style={[styles.sectionLabel, { color: category.tint }]}>
-                    INTRODUCTION
-                  </Text>
-                  <Text style={[styles.bodyText, { color: theme.textSecondary }]}>
-                    {topic.introduction}
-                  </Text>
-                </View>
-
-                {/* Important Facts */}
-                <View style={styles.block}>
-                  <View style={styles.labelWithIcon}>
-                    <SymbolView
-                      name={{
-                        ios: 'checkmark.circle.fill',
-                        android: 'fact_check',
-                        web: 'fact_check',
-                      }}
-                      size={16}
-                      tintColor={theme.accent}
-                    />
-                    <Text style={[styles.sectionLabel, { color: theme.accent }]}>
-                      IMPORTANT FACTS
+                  {/* Introduction */}
+                  <View style={styles.block}>
+                    <Text style={[styles.sectionLabel, { color: category.tint }]}>
+                      INTRODUCTION
+                    </Text>
+                    <Text style={[styles.bodyText, { color: theme.textSecondary }]}>
+                      {topic.introduction}
                     </Text>
                   </View>
-                  <View style={styles.factsList}>
-                    {topic.importantFacts.map((fact, factIndex) => (
-                      <View key={factIndex} style={styles.factRow}>
+
+                  {/* Important Facts */}
+                  <View style={styles.block}>
+                    <View style={styles.labelWithIcon}>
+                      <SymbolView
+                        name={{
+                          ios: 'checkmark.circle.fill',
+                          android: 'fact_check',
+                          web: 'fact_check',
+                        }}
+                        size={16}
+                        tintColor={theme.accent}
+                      />
+                      <Text style={[styles.sectionLabel, { color: theme.accent }]}>
+                        IMPORTANT FACTS
+                      </Text>
+                    </View>
+                    <View style={styles.factsList}>
+                      {topic.importantFacts.map((fact, factIndex) => (
+                        <View key={factIndex} style={styles.factRow}>
+                          <View style={[styles.factDot, { backgroundColor: category.tint }]} />
+                          <Text style={[styles.factText, { color: theme.text }]}>{fact}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+
+                  {/* Examples */}
+                  <View style={styles.block}>
+                    <Text style={[styles.sectionLabel, { color: theme.info }]}>EXAMPLES</Text>
+                    <View style={styles.examplesList}>
+                      {topic.examples.map((example, exIndex) => (
                         <View
-                          style={[styles.factDot, { backgroundColor: category.tint }]}
-                        />
-                        <Text style={[styles.factText, { color: theme.text }]}>{fact}</Text>
-                      </View>
-                    ))}
+                          key={exIndex}
+                          style={[
+                            styles.exampleBox,
+                            {
+                              backgroundColor: theme.backgroundElement,
+                              borderLeftColor: category.tint,
+                            },
+                          ]}>
+                          <Text style={[styles.exampleText, { color: theme.textSecondary }]}>
+                            {example}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
                   </View>
-                </View>
 
-                {/* Examples */}
-                <View style={styles.block}>
-                  <Text style={[styles.sectionLabel, { color: theme.info }]}>EXAMPLES</Text>
-                  <View style={styles.examplesList}>
-                    {topic.examples.map((example, exIndex) => (
-                      <View
-                        key={exIndex}
-                        style={[
-                          styles.exampleBox,
-                          {
-                            backgroundColor: theme.backgroundElement,
-                            borderLeftColor: category.tint,
-                          },
-                        ]}>
-                        <Text style={[styles.exampleText, { color: theme.textSecondary }]}>
-                          {example}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-
-                {/* Interesting Information */}
-                <View
-                  style={[
-                    styles.insightBox,
-                    {
-                      backgroundColor: isDark ? theme.warningMuted : '#FFF9EB',
-                      borderColor: isDark ? 'rgba(251, 191, 36, 0.25)' : '#FDE6B1',
-                    },
-                  ]}>
-                  <View style={styles.insightHeader}>
-                    <SymbolView
-                      name={{ ios: 'lightbulb.fill', android: 'lightbulb', web: 'lightbulb' }}
-                      size={17}
-                      tintColor={theme.warning}
-                    />
-                    <Text style={[styles.insightLabel, { color: theme.warning }]}>
-                      INTERESTING INFORMATION
+                  {/* Interesting Information */}
+                  <View
+                    style={[
+                      styles.insightBox,
+                      {
+                        backgroundColor: isDark ? theme.warningMuted : '#FFF9EB',
+                        borderColor: isDark ? 'rgba(251, 191, 36, 0.25)' : '#FDE6B1',
+                      },
+                    ]}>
+                    <View style={styles.insightHeader}>
+                      <SymbolView
+                        name={{ ios: 'lightbulb.fill', android: 'lightbulb', web: 'lightbulb' }}
+                        size={17}
+                        tintColor={theme.warning}
+                      />
+                      <Text style={[styles.insightLabel, { color: theme.warning }]}>
+                        INTERESTING INFORMATION
+                      </Text>
+                    </View>
+                    <Text style={[styles.insightText, { color: theme.text }]}>
+                      {topic.interestingInformation}
                     </Text>
                   </View>
-                  <Text style={[styles.insightText, { color: theme.text }]}>
-                    {topic.interestingInformation}
-                  </Text>
-                </View>
-              </SurfaceCard>
-            ))}
+                </SurfaceCard>
+              );
+            })}
           </View>
 
           {/* Bottom Action */}
@@ -340,6 +397,12 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
   },
   topicHeader: {
+    gap: Spacing.oneHalf,
+  },
+  topicTopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: Spacing.two,
   },
   topicMetaRow: {
@@ -347,6 +410,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: Spacing.two,
+    flex: 1,
+  },
+  bookmarkButton: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   readTimeRow: {
     flexDirection: 'row',

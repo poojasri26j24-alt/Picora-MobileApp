@@ -21,7 +21,7 @@ import {
 } from '@/constants';
 import { PHASE_ROADMAP } from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
-import { useAppTheme } from '@/stores';
+import { useAppTheme, useLibraryStore } from '@/stores';
 import { formatNumber, formatStreak } from '@/utils';
 
 export function ProfileScreen() {
@@ -29,6 +29,7 @@ export function ProfileScreen() {
   const { horizontalPadding, sectionGap } = useResponsive();
   const insets = useSafeAreaInsets();
   const { userStats } = useQuizzes();
+  const { bookmarkedTopicIds } = useLibraryStore();
 
   const bottomPadding =
     (Platform.OS === 'web' ? 96 : insets.bottom + BottomTabInset) + Spacing.four;
@@ -106,6 +107,29 @@ export function ProfileScreen() {
                   />
                 </View>
                 <Text style={[styles.menuLabel, { color: theme.text }]}>Learning Tracks</Text>
+                <SymbolView
+                  name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+                  size={18}
+                  tintColor={theme.textMuted}
+                />
+              </Pressable>
+
+              <Pressable
+                onPress={() => router.push('/learn')}
+                style={({ pressed }) => [
+                  styles.menuRow,
+                  { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.cardBorder },
+                  pressed && styles.pressed,
+                ]}>
+                <View style={[styles.menuIcon, { backgroundColor: theme.infoMuted }]}>
+                  <SymbolView
+                    name={{ ios: 'bookmark.fill', android: 'bookmark', web: 'bookmark' }}
+                    size={18}
+                    tintColor={theme.info}
+                  />
+                </View>
+                <Text style={[styles.menuLabel, { color: theme.text }]}>Saved Topics</Text>
+                <Badge label={`${bookmarkedTopicIds.length}`} variant="primary" />
                 <SymbolView
                   name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
                   size={18}

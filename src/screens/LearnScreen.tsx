@@ -1,28 +1,77 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge, Button, ProgressBar, SectionHeader, SurfaceCard } from '@/components';
+import {
+  Badge,
+  Button,
+  ProgressBar,
+  SectionHeader,
+  SurfaceCard,
+  TopicCard,
+} from '@/components';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
+import { QUIZ_CATEGORIES } from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
 import { learningService } from '@/services';
-import { useAppTheme } from '@/stores';
+import { useAppTheme, useLibraryStore } from '@/stores';
+import type { LearningTopic } from '@/types';
 import { clampProgress } from '@/utils';
+
+type LearnMode = 'discover' | 'saved';
 
 export function LearnScreen() {
   const { colors: theme, isDark } = useAppTheme();
   const { horizontalPadding, sectionGap } = useResponsive();
   const insets = useSafeAreaInsets();
   const { searchQuery, setSearchQuery } = useQuizzes();
+  const {
+    bookmarkedTopicIds,
+    recentlyViewedIds,
+    selectedCategoryFilter,
+    isBookmarked,
+    toggleBookmark,
+    recordRecentlyViewed,
+    clearRecentlyViewed,
+    setCategoryFilter,
+  } = useLibraryStore();
 
-  const matchingCategories = useMemo(
-    () => learningService.searchCategoriesAndTopics(searchQuery),
-    [searchQuery],
+  const [mode, setMode] = useState<LearnMode>('discover');
+
+  const isFiltering = searchQuery.trim().length > 0 || selectedCategoryFilter !== 'all';
+
+  const popularTopics = useMemo(() => learningService.getPopularTopics(), []);
+  const recentTopics = useMemo(
+    () => learningService.getTopicsByIds(recentlyViewedIds),
+    [recentlyViewedIds],
+  );
+  const savedTopics = useMemo(
+    () => learningService.getTopicsByIds(bookmarkedTopicIds),
+    [bookmarkedTopicIds],
+  );
+  const filteredTopics = useMemo(
+    () =>
+      learningService.filterAndSearchTopics({
+        query: searchQuery,
+        categoryId: selectedCategoryFilter,
+      }),
+    [searchQuery, selectedCategoryFilter],
   );
 
-  const totalTopics = learningService.getAllTopics().length;
+  const openTopic = (topic: LearningTopic) => {
+    recordRecentlyViewed(topic.id);
+    router.push({
+      pathname: '/learn/[categoryId]',
+      params: { categoryId: topic.categoryId, topicId: topic.id },
+    });
+  };
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setCategoryFilter('all');
+  };
 
   const bottomPadding =
     (Platform.OS === 'web' ? 96 : insets.bottom + BottomTabInset) + Spacing.four;
@@ -41,16 +90,27 @@ export function LearnScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
         <View style={[styles.inner, { gap: sectionGap }]}>
+          {/* Header */}
           <View style={styles.header}>
-            <Text style={[styles.overline, { color: theme.primary }]}>STUDY & DISCOVER</Text>
-            <Text style={[styles.title, { color: theme.text }]}>Learn</Text>
+            <View style={styles.headerRow}>
+              <View style={styles.headerText}>
+                <Text style={[styles.overline, { color: theme.primary }]}>
+                  DISCOVER & BOOKMARKS
+                </Text>
+                <Text style={[styles.title, { color: theme.text }]}>Learn</Text>
+              </View>
+              <Pressable
+                onPress={() => setMode(mode === 'saved' ? 'discover' : 'saved')}
+                style={({ pressed }) => pressed && styles.pressed}>
+                <Badge label={`${bookmarkedTopicIds.length} Saved`} variant="primary" />
+              </Pressable>
+            </View>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Explore {totalTopics} curated lessons across 10 cultural categories written in rich,
-              informative English.
+              Search topics, filter by category, revisit recent reads, and save favourites.
             </Text>
           </View>
 
-          {/* Search */}
+          {/* Search Bar */}
           <View
             style={[
               styles.searchBox,
@@ -63,14 +123,22 @@ export function LearnScreen() {
             />
             <TextInput
               value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Search categories, topics, or facts..."
+              onChangeText={(text) => {
+                setSearchQuery(text);
+                if (mode === 'saved' && text.trim().length > 0) {
+                  setMode('discover');
+                }
+              }}
+              placeholder="Search topics, facts, or categories..."
               placeholderTextColor={theme.textMuted}
               style={[styles.searchInput, { color: theme.text }]}
               returnKeyType="search"
             />
             {searchQuery.length > 0 ? (
-              <Pressable onPress={() => setSearchQuery('')} hitSlop={10}>
+              <Pressable
+                accessibilityLabel="Clear search"
+                onPress={() => setSearchQuery('')}
+                hitSlop={10}>
                 <SymbolView
                   name={{ ios: 'xmark.circle.fill', android: 'close', web: 'close' }}
                   size={17}
@@ -80,90 +148,329 @@ export function LearnScreen() {
             ) : null}
           </View>
 
-          {/* Topic Tracks */}
-          <View style={styles.sectionBlock}>
-            <SectionHeader
-              title="Learning Categories"
-              subtitle="Tap any category to read full lessons"
-            />
+          {/* Discover / Saved Switcher */}
+          <View
+            style={[
+              styles.modeTrack,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.cardBorder },
+            ]}>
+            <Pressable
+              onPress={() => setMode('discover')}
+              style={[
+                styles.modePill,
+                mode === 'discover' && {
+                  backgroundColor: theme.card,
+                  borderColor: theme.cardBorder,
+                  borderWidth: 1,
+                },
+              ]}>
+              <SymbolView
+                name={{ ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }}
+                size={15}
+                tintColor={mode === 'discover' ? theme.primary : theme.textMuted}
+              />
+              <Text
+                style={[
+                  styles.modeLabel,
+                  { color: mode === 'discover' ? theme.text : theme.textSecondary },
+                ]}>
+                Discover
+              </Text>
+            </Pressable>
 
-            <View style={styles.list}>
-              {matchingCategories.length === 0 ? (
+            <Pressable
+              onPress={() => setMode('saved')}
+              style={[
+                styles.modePill,
+                mode === 'saved' && {
+                  backgroundColor: theme.card,
+                  borderColor: theme.cardBorder,
+                  borderWidth: 1,
+                },
+              ]}>
+              <SymbolView
+                name={{ ios: 'bookmark.fill', android: 'bookmark', web: 'bookmark' }}
+                size={15}
+                tintColor={mode === 'saved' ? theme.primary : theme.textMuted}
+              />
+              <Text
+                style={[
+                  styles.modeLabel,
+                  { color: mode === 'saved' ? theme.text : theme.textSecondary },
+                ]}>
+                Bookmarks ({bookmarkedTopicIds.length})
+              </Text>
+            </Pressable>
+          </View>
+
+          {mode === 'saved' ? (
+            /* Bookmarks View */
+            <View style={styles.sectionBlock}>
+              <SectionHeader
+                title="Saved Topics"
+                subtitle={`${savedTopics.length} favourite ${savedTopics.length === 1 ? 'topic' : 'topics'}`}
+              />
+              {savedTopics.length === 0 ? (
                 <SurfaceCard style={styles.emptyCard}>
+                  <View style={[styles.emptyIcon, { backgroundColor: theme.primaryMuted }]}>
+                    <SymbolView
+                      name={{ ios: 'bookmark', android: 'bookmark_add', web: 'bookmark_add' }}
+                      size={24}
+                      tintColor={theme.primary}
+                    />
+                  </View>
                   <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                    No topics match &quot;{searchQuery}&quot;
+                    No saved topics yet
                   </Text>
                   <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
-                    Try Indian Culture, Sangam, Thirukkural, Pongal, or Monuments.
+                    Tap the bookmark icon on any lesson to save your favourites here.
                   </Text>
+                  <Button
+                    label="Discover Topics"
+                    variant="primary"
+                    onPress={() => setMode('discover')}
+                  />
                 </SurfaceCard>
               ) : (
-                matchingCategories.map((cat) => {
-                  const iconBg = isDark ? cat.tintMutedDark : cat.tintMutedLight;
-                  const progress = clampProgress(cat.completedQuizzes, cat.totalQuizzes);
-                  const topicCount = learningService.getTopicCountForCategory(cat.id);
+                <View style={styles.list}>
+                  {savedTopics.map((topic) => (
+                    <TopicCard
+                      key={topic.id}
+                      topic={topic}
+                      bookmarked={isBookmarked(topic.id)}
+                      onPress={() => openTopic(topic)}
+                      onToggleBookmark={() => toggleBookmark(topic.id)}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
+          ) : (
+            /* Discover View */
+            <>
+              {/* Category Filter Chips */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterRow}>
+                <Pressable
+                  onPress={() => setCategoryFilter('all')}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor:
+                        selectedCategoryFilter === 'all' ? theme.primary : theme.card,
+                      borderColor:
+                        selectedCategoryFilter === 'all' ? theme.primary : theme.cardBorder,
+                    },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      {
+                        color:
+                          selectedCategoryFilter === 'all'
+                            ? theme.primaryForeground
+                            : theme.textSecondary,
+                      },
+                    ]}>
+                    All Categories
+                  </Text>
+                </Pressable>
 
+                {QUIZ_CATEGORIES.map((cat) => {
+                  const active = selectedCategoryFilter === cat.id;
                   return (
                     <Pressable
                       key={cat.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Open ${cat.name} lessons`}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/learn/[categoryId]',
-                          params: { categoryId: cat.id },
-                        })
-                      }
-                      style={({ pressed }) => pressed && styles.pressed}>
-                      <SurfaceCard style={styles.trackCard}>
-                        <View style={styles.trackRow}>
-                          <View style={[styles.trackIcon, { backgroundColor: iconBg }]}>
-                            <SymbolView name={cat.icon} size={22} tintColor={cat.tint} />
-                          </View>
-                          <View style={styles.trackBody}>
-                            <View style={styles.trackHeader}>
-                              <Text style={[styles.trackName, { color: theme.text }]} numberOfLines={1}>
-                                {cat.name}
-                              </Text>
-                              <Badge label={`${topicCount} topics`} variant="primary" />
-                            </View>
-                            <Text
-                              style={[styles.trackDescription, { color: theme.textSecondary }]}
-                              numberOfLines={2}>
-                              {cat.description}
-                            </Text>
-                            <View style={styles.progressFooter}>
-                              <View style={styles.progressFlex}>
-                                <ProgressBar progress={progress} color={cat.tint} height={6} />
-                              </View>
-                              <Text style={[styles.readCta, { color: cat.tint }]}>Read →</Text>
-                            </View>
-                          </View>
-                        </View>
-                      </SurfaceCard>
+                      onPress={() => setCategoryFilter(active ? 'all' : cat.id)}
+                      style={[
+                        styles.filterChip,
+                        {
+                          backgroundColor: active ? cat.tint : theme.card,
+                          borderColor: active ? cat.tint : theme.cardBorder,
+                        },
+                      ]}>
+                      <Text
+                        style={[
+                          styles.filterChipText,
+                          { color: active ? '#FFFFFF' : theme.textSecondary },
+                        ]}>
+                        {cat.name}
+                      </Text>
                     </Pressable>
                   );
-                })
-              )}
-            </View>
-          </View>
+                })}
+              </ScrollView>
 
-          {/* Study-to-Quiz CTA */}
-          <SurfaceCard variant="tinted" style={styles.ctaCard}>
-            <Text style={[styles.ctaTitle, { color: theme.text }]}>
-              Ready to test what you learned?
-            </Text>
-            <Text style={[styles.ctaSubtitle, { color: theme.textSecondary }]}>
-              Jump straight into a quick challenge and build your streak.
-            </Text>
-            <Button
-              label="Go to Quiz Hub"
-              variant="primary"
-              icon={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }}
-              onPress={() => router.push('/quiz')}
-              fullWidth
-            />
-          </SurfaceCard>
+              {isFiltering ? (
+                /* Filtered Search Results */
+                <View style={styles.sectionBlock}>
+                  <SectionHeader
+                    title="Matching Topics"
+                    subtitle={`${filteredTopics.length} ${filteredTopics.length === 1 ? 'result' : 'results'}`}
+                    actionLabel="Reset"
+                    onActionPress={resetFilters}
+                  />
+                  {filteredTopics.length === 0 ? (
+                    <SurfaceCard style={styles.emptyCard}>
+                      <Text style={[styles.emptyTitle, { color: theme.text }]}>
+                        No matching topics found
+                      </Text>
+                      <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
+                        Try searching for Sangam, Diwali, temples, scripts, or reset your filter.
+                      </Text>
+                      <Button label="Reset Filters" variant="secondary" onPress={resetFilters} />
+                    </SurfaceCard>
+                  ) : (
+                    <View style={styles.list}>
+                      {filteredTopics.map((topic) => (
+                        <TopicCard
+                          key={topic.id}
+                          topic={topic}
+                          bookmarked={isBookmarked(topic.id)}
+                          onPress={() => openTopic(topic)}
+                          onToggleBookmark={() => toggleBookmark(topic.id)}
+                        />
+                      ))}
+                    </View>
+                  )}
+                </View>
+              ) : (
+                /* Default Curated Discovery View */
+                <>
+                  {/* Popular Topics */}
+                  <View style={styles.sectionBlock}>
+                    <SectionHeader
+                      title="Popular Topics"
+                      subtitle="Most explored cultural lessons"
+                    />
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.horizontalRow}>
+                      {popularTopics.map((topic) => (
+                        <View key={topic.id} style={styles.horizontalCardWrap}>
+                          <TopicCard
+                            topic={topic}
+                            bookmarked={isBookmarked(topic.id)}
+                            onPress={() => openTopic(topic)}
+                            onToggleBookmark={() => toggleBookmark(topic.id)}
+                            compact
+                          />
+                        </View>
+                      ))}
+                    </ScrollView>
+                  </View>
+
+                  {/* Recently Viewed Topics */}
+                  {recentTopics.length > 0 ? (
+                    <View style={styles.sectionBlock}>
+                      <SectionHeader
+                        title="Recently Viewed"
+                        subtitle="Continue reading your recent topics"
+                        actionLabel="Clear"
+                        onActionPress={clearRecentlyViewed}
+                      />
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.horizontalRow}>
+                        {recentTopics.map((topic) => (
+                          <View key={topic.id} style={styles.horizontalCardWrap}>
+                            <TopicCard
+                              topic={topic}
+                              bookmarked={isBookmarked(topic.id)}
+                              onPress={() => openTopic(topic)}
+                              onToggleBookmark={() => toggleBookmark(topic.id)}
+                              compact
+                            />
+                          </View>
+                        ))}
+                      </ScrollView>
+                    </View>
+                  ) : null}
+
+                  {/* All 10 Learning Categories */}
+                  <View style={styles.sectionBlock}>
+                    <SectionHeader
+                      title="All Categories"
+                      subtitle="10 cultural subjects • 20 full lessons"
+                    />
+                    <View style={styles.list}>
+                      {QUIZ_CATEGORIES.map((cat) => {
+                        const iconBg = isDark ? cat.tintMutedDark : cat.tintMutedLight;
+                        const progress = clampProgress(cat.completedQuizzes, cat.totalQuizzes);
+                        const topicCount = learningService.getTopicCountForCategory(cat.id);
+
+                        return (
+                          <Pressable
+                            key={cat.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Open ${cat.name} lessons`}
+                            onPress={() =>
+                              router.push({
+                                pathname: '/learn/[categoryId]',
+                                params: { categoryId: cat.id },
+                              })
+                            }
+                            style={({ pressed }) => pressed && styles.pressed}>
+                            <SurfaceCard style={styles.trackCard}>
+                              <View style={styles.trackRow}>
+                                <View style={[styles.trackIcon, { backgroundColor: iconBg }]}>
+                                  <SymbolView name={cat.icon} size={22} tintColor={cat.tint} />
+                                </View>
+                                <View style={styles.trackBody}>
+                                  <View style={styles.trackHeader}>
+                                    <Text
+                                      style={[styles.trackName, { color: theme.text }]}
+                                      numberOfLines={1}>
+                                      {cat.name}
+                                    </Text>
+                                    <Badge label={`${topicCount} topics`} variant="neutral" />
+                                  </View>
+                                  <Text
+                                    style={[styles.trackDescription, { color: theme.textSecondary }]}
+                                    numberOfLines={2}>
+                                    {cat.description}
+                                  </Text>
+                                  <View style={styles.progressFooter}>
+                                    <View style={styles.progressFlex}>
+                                      <ProgressBar progress={progress} color={cat.tint} height={6} />
+                                    </View>
+                                    <Text style={[styles.readCta, { color: cat.tint }]}>
+                                      Read →
+                                    </Text>
+                                  </View>
+                                </View>
+                              </View>
+                            </SurfaceCard>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </>
+              )}
+
+              {/* Quiz CTA */}
+              <SurfaceCard variant="tinted" style={styles.ctaCard}>
+                <Text style={[styles.ctaTitle, { color: theme.text }]}>
+                  Ready to test what you learned?
+                </Text>
+                <Text style={[styles.ctaSubtitle, { color: theme.textSecondary }]}>
+                  Jump straight into a quick challenge and build your streak.
+                </Text>
+                <Button
+                  label="Go to Quiz Hub"
+                  variant="primary"
+                  icon={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }}
+                  onPress={() => router.push('/quiz')}
+                  fullWidth
+                />
+              </SurfaceCard>
+            </>
+          )}
         </View>
       </ScrollView>
     </View>
@@ -183,6 +490,16 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: Spacing.oneHalf,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  headerText: {
+    flex: 1,
+    gap: Spacing.half,
   },
   overline: {
     ...Typography.overline,
@@ -207,8 +524,50 @@ const styles = StyleSheet.create({
     ...Typography.body,
     paddingVertical: Spacing.two,
   },
+  modeTrack: {
+    flexDirection: 'row',
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    padding: Spacing.one,
+    gap: Spacing.one,
+  },
+  modePill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.oneHalf,
+    paddingVertical: Spacing.two,
+    borderRadius: Radius.sm,
+    minHeight: 42,
+  },
+  modeLabel: {
+    ...Typography.caption,
+    fontWeight: '700',
+  },
+  filterRow: {
+    gap: Spacing.two,
+    paddingVertical: Spacing.half,
+  },
+  filterChip: {
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+  },
+  filterChipText: {
+    ...Typography.caption,
+    fontWeight: '700',
+  },
   sectionBlock: {
     gap: Spacing.three,
+  },
+  horizontalRow: {
+    gap: Spacing.twoHalf,
+    paddingRight: Spacing.two,
+  },
+  horizontalCardWrap: {
+    width: 266,
   },
   list: {
     gap: Spacing.twoHalf,
@@ -262,11 +621,20 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     alignItems: 'center',
-    gap: Spacing.one,
+    gap: Spacing.twoHalf,
     paddingVertical: Spacing.five,
+    paddingHorizontal: Spacing.four,
+  },
+  emptyIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyTitle: {
     ...Typography.title,
+    textAlign: 'center',
   },
   emptySubtitle: {
     ...Typography.body,

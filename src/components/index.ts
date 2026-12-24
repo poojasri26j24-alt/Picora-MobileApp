@@ -9,6 +9,7 @@ export {
   SurfaceCard,
   ThemeIconButton,
   ThemeSegmentedControl,
+  TopicCard,
 } from './ui';
 export type {
   BadgeProps,
@@ -20,4 +21,5 @@ export type {
   QuizPreviewModalProps,
   SectionHeaderProps,
   SurfaceCardProps,
+  TopicCardProps,
 } from './ui';

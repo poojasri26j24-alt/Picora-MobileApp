@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import AppTabs from '@/components/app-tabs';
 import { SplashScreen, WelcomeScreen } from '@/screens';
-import { QuizStoreProvider, ThemeStoreProvider, useAppTheme } from '@/stores';
+import { LibraryStoreProvider, QuizStoreProvider, ThemeStoreProvider, useAppTheme } from '@/stores';
 
 ExpoSplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -50,9 +50,11 @@ function AppShell() {
 export default function RootLayout() {
   return (
     <ThemeStoreProvider>
-      <QuizStoreProvider>
-        <AppShell />
-      </QuizStoreProvider>
+      <LibraryStoreProvider>
+        <QuizStoreProvider>
+          <AppShell />
+        </QuizStoreProvider>
+      </LibraryStoreProvider>
     </ThemeStoreProvider>
   );
 }
