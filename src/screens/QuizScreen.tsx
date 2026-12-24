@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -513,7 +514,22 @@ export function QuizScreen() {
         </View>
       </ScrollView>
 
-      <QuizPreviewModal quiz={previewQuiz} onClose={closePreview} />
+      <QuizPreviewModal
+        quiz={previewQuiz}
+        onClose={closePreview}
+        onStart={(quiz) =>
+          router.push({
+            pathname: '/quiz/session',
+            params: {
+              categoryId: quiz.categoryId,
+              topicId: quiz.id.startsWith('custom-') ? builderTopicId : 'all',
+              difficulty: quiz.difficulty,
+              questionCount: String(quiz.questionCount),
+              title: quiz.title,
+            },
+          })
+        }
+      />
     </View>
   );
 }

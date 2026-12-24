@@ -11,6 +11,17 @@ export type QuizConfigSelection = {
   questionCount: QuizQuestionCount;
 };
 
+export type QuizQuestion = {
+  id: string;
+  categoryId: string;
+  topicId: string;
+  difficulty: Difficulty;
+  question: string;
+  options: [string, string, string, string];
+  correctIndex: 0 | 1 | 2 | 3;
+  explanation: string;
+};
+
 export type SymbolName = {
   ios: SFSymbol;
   android: AndroidSymbol;

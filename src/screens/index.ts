@@ -5,6 +5,7 @@ export { LearnScreen } from './LearnScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { ProgressScreen } from './ProgressScreen';
 export { QuizScreen } from './QuizScreen';
+export { QuizSessionScreen } from './QuizSessionScreen';
 export { SplashScreen } from './SplashScreen';
 export { TopicDetailScreen } from './TopicDetailScreen';
 export { WelcomeScreen } from './WelcomeScreen';

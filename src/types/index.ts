@@ -9,6 +9,7 @@ export type {
   PopularTopic,
   QuizCategory,
   QuizConfigSelection,
+  QuizQuestion,
   QuizQuestionCount,
   SymbolName,
   UserStats,

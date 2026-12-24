@@ -2,6 +2,7 @@ import {
   LEARNING_TOPICS,
   QUIZ_CATEGORIES,
   QUIZ_QUESTION_COUNT_OPTIONS,
+  QUIZ_QUESTIONS,
   TOPIC_QUESTION_AVAILABILITY,
 } from '@/data';
 import { quizDatabase } from '@/database';
@@ -10,6 +11,7 @@ import type {
   FeaturedQuiz,
   QuizCategory,
   QuizConfigSelection,
+  QuizQuestion,
   QuizQuestionCount,
 } from '@/types';
 import { filterQuizzesByDifficulty, searchCategories } from '@/utils';
@@ -25,6 +27,37 @@ export type QuestionCountOption = {
   available: boolean;
   maxAvailable: number;
 };
+
+function shuffleArray<T>(items: readonly T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = temp;
+  }
+  return copy;
+}
+
+function shuffleQuestionOptions(question: QuizQuestion): QuizQuestion {
+  const indexed = question.options.map((text, index) => ({
+    text,
+    isCorrect: index === question.correctIndex,
+  }));
+  const shuffled = shuffleArray(indexed);
+  const newCorrectIndex = shuffled.findIndex((item) => item.isCorrect) as 0 | 1 | 2 | 3;
+
+  return {
+    ...question,
+    options: [
+      shuffled[0].text,
+      shuffled[1].text,
+      shuffled[2].text,
+      shuffled[3].text,
+    ],
+    correctIndex: newCorrectIndex,
+  };
+}
 
 export const quizService = {
   getCategories(): Promise<QuizCategory[]> {
@@ -101,6 +134,53 @@ export const quizService = {
     if (maxAvailable >= preferred) return preferred;
     if (maxAvailable >= 20) return 20;
     return 10;
+  },
+
+  /**
+   * Builds a randomized, non-repeating list of multiple-choice questions for an attempt.
+   * Prioritizes exact topic/category/difficulty matches and expands cleanly without duplicates.
+   */
+  generateQuizSessionQuestions(
+    categoryId: string,
+    topicId: string,
+    difficulty: Difficulty,
+    requestedCount: number,
+  ): QuizQuestion[] {
+    const seen = new Set<string>();
+    const selected: QuizQuestion[] = [];
+
+    const appendUnique = (pool: QuizQuestion[]) => {
+      for (const question of shuffleArray(pool)) {
+        if (selected.length >= requestedCount) break;
+        if (!seen.has(question.id)) {
+          seen.add(question.id);
+          selected.push(question);
+        }
+      }
+    };
+
+    if (topicId !== 'all') {
+      appendUnique(
+        QUIZ_QUESTIONS.filter(
+          (q) => q.topicId === topicId && q.difficulty === difficulty,
+        ),
+      );
+      appendUnique(QUIZ_QUESTIONS.filter((q) => q.topicId === topicId));
+    }
+
+    if (categoryId !== 'all') {
+      appendUnique(
+        QUIZ_QUESTIONS.filter(
+          (q) => q.categoryId === categoryId && q.difficulty === difficulty,
+        ),
+      );
+      appendUnique(QUIZ_QUESTIONS.filter((q) => q.categoryId === categoryId));
+    }
+
+    appendUnique(QUIZ_QUESTIONS.filter((q) => q.difficulty === difficulty));
+    appendUnique(QUIZ_QUESTIONS);
+
+    return shuffleArray(selected).map(shuffleQuestionOptions);
   },
 
   buildConfiguredQuiz(selection: QuizConfigSelection): FeaturedQuiz {

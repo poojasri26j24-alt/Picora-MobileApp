@@ -15,3 +15,4 @@ export {
   QUIZ_QUESTION_COUNT_OPTIONS,
   TOPIC_QUESTION_AVAILABILITY,
 } from './quiz-availability';
+export { QUIZ_QUESTIONS } from './quiz-questions';

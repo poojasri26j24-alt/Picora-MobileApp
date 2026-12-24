@@ -11,9 +11,10 @@ import { formatMinutes, formatXp, getDifficultyBadgeVariant } from '@/utils';
 export type QuizPreviewModalProps = {
   quiz: FeaturedQuiz | null;
   onClose: () => void;
+  onStart?: (quiz: FeaturedQuiz) => void;
 };
 
-export function QuizPreviewModal({ quiz, onClose }: QuizPreviewModalProps) {
+export function QuizPreviewModal({ quiz, onClose, onStart }: QuizPreviewModalProps) {
   const theme = useTheme();
 
   return (
@@ -82,16 +83,28 @@ export function QuizPreviewModal({ quiz, onClose }: QuizPreviewModalProps) {
 
               <View style={[styles.notice, { backgroundColor: theme.primaryMuted }]}>
                 <SymbolView
-                  name={{ ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' }}
+                  name={{ ios: 'shuffle', android: 'shuffle', web: 'shuffle' }}
                   size={16}
                   tintColor={theme.primary}
                 />
                 <Text style={[styles.noticeText, { color: theme.primary }]}>
-                  Phase 1 design preview — interactive quiz engine arrives in Phase 2.
+                  Questions are randomized with no repetition within an attempt.
                 </Text>
               </View>
 
-              <Button label="Got it" fullWidth onPress={onClose} />
+              {onStart ? (
+                <Button
+                  label="Start Interactive Quiz"
+                  icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
+                  fullWidth
+                  onPress={() => {
+                    onClose();
+                    onStart(quiz);
+                  }}
+                />
+              ) : (
+                <Button label="Got it" fullWidth onPress={onClose} />
+              )}
             </>
           ) : null}
         </Pressable>

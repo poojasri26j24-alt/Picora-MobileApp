@@ -1,5 +1,5 @@
 import { QuizScreen } from '@/screens';
 
-export default function QuizRoute() {
+export default function QuizIndexRoute() {
   return <QuizScreen />;
 }

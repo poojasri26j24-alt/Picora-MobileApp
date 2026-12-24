@@ -468,7 +468,22 @@ export function HomeScreen() {
         </View>
       </ScrollView>
 
-      <QuizPreviewModal quiz={previewQuiz} onClose={closePreview} />
+      <QuizPreviewModal
+        quiz={previewQuiz}
+        onClose={closePreview}
+        onStart={(quiz) =>
+          router.push({
+            pathname: '/quiz/session',
+            params: {
+              categoryId: quiz.categoryId,
+              topicId: 'all',
+              difficulty: quiz.difficulty,
+              questionCount: String(quiz.questionCount),
+              title: quiz.title,
+            },
+          })
+        }
+      />
     </View>
   );
 }
