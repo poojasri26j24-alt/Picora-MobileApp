@@ -1,4 +1,4 @@
-import { LEARNING_TOPICS, QUIZ_CATEGORIES } from '@/data';
+import { contentRegistry } from '@/data';
 import type { LearningTopic, QuizCategory } from '@/types';
 
 const POPULAR_TOPIC_IDS = [
@@ -15,27 +15,29 @@ export type TopicFilterParams = {
 
 export const learningService = {
   getAllTopics(): LearningTopic[] {
-    return LEARNING_TOPICS;
+    return contentRegistry.getTopics();
   },
 
   getPopularTopics(): LearningTopic[] {
-    return POPULAR_TOPIC_IDS.map((id) => LEARNING_TOPICS.find((t) => t.id === id)).filter(
+    const topics = contentRegistry.getTopics();
+    return POPULAR_TOPIC_IDS.map((id) => topics.find((t) => t.id === id)).filter(
       (topic): topic is LearningTopic => topic !== undefined,
     );
   },
 
   getTopicsByCategory(categoryId: string): LearningTopic[] {
-    return LEARNING_TOPICS.filter((topic) => topic.categoryId === categoryId);
+    return contentRegistry.getTopics().filter((topic) => topic.categoryId === categoryId);
   },
 
   getTopicsByIds(ids: string[]): LearningTopic[] {
+    const topics = contentRegistry.getTopics();
     return ids
-      .map((id) => LEARNING_TOPICS.find((topic) => topic.id === id))
+      .map((id) => topics.find((topic) => topic.id === id))
       .filter((topic): topic is LearningTopic => topic !== undefined);
   },
 
   getTopicById(topicId: string): LearningTopic | undefined {
-    return LEARNING_TOPICS.find((topic) => topic.id === topicId);
+    return contentRegistry.getTopics().find((topic) => topic.id === topicId);
   },
 
   getAdjacentTopics(topicId: string): {
@@ -44,32 +46,34 @@ export const learningService = {
     index: number;
     total: number;
   } {
-    const index = LEARNING_TOPICS.findIndex((topic) => topic.id === topicId);
+    const topics = contentRegistry.getTopics();
+    const index = topics.findIndex((topic) => topic.id === topicId);
     if (index === -1) {
-      return { previous: undefined, next: undefined, index: -1, total: LEARNING_TOPICS.length };
+      return { previous: undefined, next: undefined, index: -1, total: topics.length };
     }
     return {
-      previous: index > 0 ? LEARNING_TOPICS[index - 1] : undefined,
-      next: index < LEARNING_TOPICS.length - 1 ? LEARNING_TOPICS[index + 1] : undefined,
+      previous: index > 0 ? topics[index - 1] : undefined,
+      next: index < topics.length - 1 ? topics[index + 1] : undefined,
       index,
-      total: LEARNING_TOPICS.length,
+      total: topics.length,
     };
   },
 
   getRelatedTopics(topicId: string, limit = 3): LearningTopic[] {
-    const current = LEARNING_TOPICS.find((topic) => topic.id === topicId);
+    const topics = contentRegistry.getTopics();
+    const current = topics.find((topic) => topic.id === topicId);
     if (!current) return [];
 
-    const sameCategory = LEARNING_TOPICS.filter(
+    const sameCategory = topics.filter(
       (topic) => topic.categoryId === current.categoryId && topic.id !== current.id,
     );
-    const otherPopular = LEARNING_TOPICS.filter(
+    const otherPopular = topics.filter(
       (topic) =>
         topic.categoryId !== current.categoryId &&
         topic.id !== current.id &&
         POPULAR_TOPIC_IDS.includes(topic.id),
     );
-    const fallbackOthers = LEARNING_TOPICS.filter(
+    const fallbackOthers = topics.filter(
       (topic) =>
         topic.categoryId !== current.categoryId &&
         topic.id !== current.id &&
@@ -80,17 +84,18 @@ export const learningService = {
   },
 
   getCategoryById(categoryId: string): QuizCategory | undefined {
-    return QUIZ_CATEGORIES.find((category) => category.id === categoryId);
+    return contentRegistry.getCategories().find((category) => category.id === categoryId);
   },
 
   getTopicCountForCategory(categoryId: string): number {
-    return LEARNING_TOPICS.filter((topic) => topic.categoryId === categoryId).length;
+    return contentRegistry.getTopics().filter((topic) => topic.categoryId === categoryId).length;
   },
 
   filterAndSearchTopics({ query = '', categoryId = 'all' }: TopicFilterParams): LearningTopic[] {
     const normalized = query.trim().toLowerCase();
+    const categories = contentRegistry.getCategories();
 
-    return LEARNING_TOPICS.filter((topic) => {
+    return contentRegistry.getTopics().filter((topic) => {
       if (categoryId !== 'all' && topic.categoryId !== categoryId) {
         return false;
       }
@@ -99,7 +104,7 @@ export const learningService = {
         return true;
       }
 
-      const category = QUIZ_CATEGORIES.find((cat) => cat.id === topic.categoryId);
+      const category = categories.find((cat) => cat.id === topic.categoryId);
       const matchesCategory = category ? category.name.toLowerCase().includes(normalized) : false;
 
       return (
@@ -115,9 +120,11 @@ export const learningService = {
 
   searchCategoriesAndTopics(query: string): QuizCategory[] {
     const normalized = query.trim().toLowerCase();
-    if (!normalized) return QUIZ_CATEGORIES;
+    const categories = contentRegistry.getCategories();
+    const topics = contentRegistry.getTopics();
+    if (!normalized) return categories;
 
-    return QUIZ_CATEGORIES.filter((category) => {
+    return categories.filter((category) => {
       if (
         category.name.toLowerCase().includes(normalized) ||
         category.description.toLowerCase().includes(normalized)
@@ -125,7 +132,7 @@ export const learningService = {
         return true;
       }
 
-      const categoryTopics = LEARNING_TOPICS.filter((topic) => topic.categoryId === category.id);
+      const categoryTopics = topics.filter((topic) => topic.categoryId === category.id);
       return categoryTopics.some(
         (topic) =>
           topic.title.toLowerCase().includes(normalized) ||

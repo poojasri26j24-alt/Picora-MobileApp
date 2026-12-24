@@ -1,8 +1,6 @@
 import {
-  LEARNING_TOPICS,
-  QUIZ_CATEGORIES,
+  contentRegistry,
   QUIZ_QUESTION_COUNT_OPTIONS,
-  QUIZ_QUESTIONS,
   TOPIC_QUESTION_AVAILABILITY,
 } from '@/data';
 import { quizDatabase } from '@/database';
@@ -87,19 +85,29 @@ export const quizService = {
     topicId: string,
     difficulty: Difficulty,
   ): number {
+    const questions = contentRegistry.getQuestions();
+    const topics = contentRegistry.getTopics();
+
     if (topicId !== 'all') {
-      return TOPIC_QUESTION_AVAILABILITY[topicId]?.[difficulty] ?? 0;
+      const configured = TOPIC_QUESTION_AVAILABILITY[topicId]?.[difficulty] ?? 0;
+      const actual = questions.filter(
+        (q) => q.topicId === topicId && q.difficulty === difficulty,
+      ).length;
+      return Math.max(configured, actual);
     }
 
     const relevantTopics =
       categoryId === 'all'
-        ? LEARNING_TOPICS
-        : LEARNING_TOPICS.filter((topic) => topic.categoryId === categoryId);
+        ? topics
+        : topics.filter((topic) => topic.categoryId === categoryId);
 
-    return relevantTopics.reduce(
-      (total, topic) => total + (TOPIC_QUESTION_AVAILABILITY[topic.id]?.[difficulty] ?? 0),
-      0,
-    );
+    return relevantTopics.reduce((total, topic) => {
+      const configured = TOPIC_QUESTION_AVAILABILITY[topic.id]?.[difficulty] ?? 0;
+      const actual = questions.filter(
+        (q) => q.topicId === topic.id && q.difficulty === difficulty,
+      ).length;
+      return total + Math.max(configured, actual);
+    }, 0);
   },
 
   getQuestionCountOptions(
@@ -146,6 +154,7 @@ export const quizService = {
     difficulty: Difficulty,
     requestedCount: number,
   ): QuizQuestion[] {
+    const allQuestions = contentRegistry.getQuestions();
     const seen = new Set<string>();
     const selected: QuizQuestion[] = [];
 
@@ -161,31 +170,35 @@ export const quizService = {
 
     if (topicId !== 'all') {
       appendUnique(
-        QUIZ_QUESTIONS.filter(
+        allQuestions.filter(
           (q) => q.topicId === topicId && q.difficulty === difficulty,
         ),
       );
-      appendUnique(QUIZ_QUESTIONS.filter((q) => q.topicId === topicId));
+      appendUnique(allQuestions.filter((q) => q.topicId === topicId));
     }
 
     if (categoryId !== 'all') {
       appendUnique(
-        QUIZ_QUESTIONS.filter(
+        allQuestions.filter(
           (q) => q.categoryId === categoryId && q.difficulty === difficulty,
         ),
       );
-      appendUnique(QUIZ_QUESTIONS.filter((q) => q.categoryId === categoryId));
+      appendUnique(allQuestions.filter((q) => q.categoryId === categoryId));
     }
 
-    appendUnique(QUIZ_QUESTIONS.filter((q) => q.difficulty === difficulty));
-    appendUnique(QUIZ_QUESTIONS);
+    appendUnique(allQuestions.filter((q) => q.difficulty === difficulty));
+    appendUnique(allQuestions);
 
     return shuffleArray(selected).map(shuffleQuestionOptions);
   },
 
   buildConfiguredQuiz(selection: QuizConfigSelection): FeaturedQuiz {
-    const category = QUIZ_CATEGORIES.find((cat) => cat.id === selection.categoryId);
-    const topic = LEARNING_TOPICS.find((item) => item.id === selection.topicId);
+    const category = contentRegistry
+      .getCategories()
+      .find((cat) => cat.id === selection.categoryId);
+    const topic = contentRegistry
+      .getTopics()
+      .find((item) => item.id === selection.topicId);
 
     const categoryLabel = category?.name ?? 'All Categories';
     const title = topic

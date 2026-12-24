@@ -337,13 +337,6 @@ export function HomeScreen() {
               contentContainerStyle={styles.horizontalRow}>
               {POPULAR_TOPICS.map((topic) => {
                 const iconBg = isDark ? topic.tintMutedDark : topic.tintMutedLight;
-                const topicCategoryMap: Record<string, string> = {
-                  'pop-indian': 'indian-culture',
-                  'pop-tamil': 'tamil-culture',
-                  'pop-festivals': 'festivals',
-                  'pop-world': 'world-culture',
-                };
-                const targetCategoryId = topicCategoryMap[topic.id] ?? 'indian-culture';
 
                 return (
                   <Pressable
@@ -351,7 +344,7 @@ export function HomeScreen() {
                     onPress={() =>
                       router.push({
                         pathname: '/learn/[categoryId]',
-                        params: { categoryId: targetCategoryId },
+                        params: { categoryId: topic.categoryId },
                       })
                     }
                     style={({ pressed }) => pressed && styles.pressed}>

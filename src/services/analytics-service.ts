@@ -1,4 +1,4 @@
-import { LEARNING_TOPICS, QUIZ_CATEGORIES } from '@/data';
+import { contentRegistry } from '@/data';
 import type { QuizHistoryEntry } from '@/types';
 
 export type CategoryPerformancePoint = {
@@ -43,7 +43,7 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 export const analyticsService = {
   getCategoryPerformance(history: QuizHistoryEntry[]): CategoryPerformancePoint[] {
-    return QUIZ_CATEGORIES.map((category) => {
+    return contentRegistry.getCategories().map((category) => {
       const entries = history.filter((item) => item.categoryId === category.id);
       const totalCorrect = entries.reduce((sum, item) => sum + item.score, 0);
       const totalQuestions = entries.reduce((sum, item) => sum + item.totalQuestions, 0);
@@ -127,16 +127,17 @@ export const analyticsService = {
   },
 
   getLearningCompletion(completedTopicIds: string[]): LearningCompletionSummary {
-    const totalTopics = LEARNING_TOPICS.length;
+    const topics = contentRegistry.getTopics();
+    const totalTopics = topics.length;
     const completedSet = new Set(completedTopicIds);
-    const completedTopics = LEARNING_TOPICS.filter((topic) =>
+    const completedTopics = topics.filter((topic) =>
       completedSet.has(topic.id),
     ).length;
     const completionPercent =
       totalTopics > 0 ? Math.round((completedTopics / totalTopics) * 100) : 0;
 
-    const completedCategoriesCount = QUIZ_CATEGORIES.filter((category) => {
-      const catTopics = LEARNING_TOPICS.filter((t) => t.categoryId === category.id);
+    const completedCategoriesCount = contentRegistry.getCategories().filter((category) => {
+      const catTopics = topics.filter((t) => t.categoryId === category.id);
       return catTopics.length > 0 && catTopics.every((t) => completedSet.has(t.id));
     }).length;
 

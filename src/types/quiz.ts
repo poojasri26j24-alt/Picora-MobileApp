@@ -85,6 +85,7 @@ export type ContinueLearningItem = {
 
 export type PopularTopic = {
   id: string;
+  categoryId: string;
   label: string;
   subtitle: string;
   quizCount: number;

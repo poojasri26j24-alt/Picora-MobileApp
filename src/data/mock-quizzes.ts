@@ -316,6 +316,7 @@ export const CONTINUE_LEARNING_ITEMS: ContinueLearningItem[] = [
 export const POPULAR_TOPICS: PopularTopic[] = [
   {
     id: 'pop-indian',
+    categoryId: 'indian-culture',
     label: 'Indian Culture',
     subtitle: 'Heritage & customs',
     quizCount: 12,
@@ -326,6 +327,7 @@ export const POPULAR_TOPICS: PopularTopic[] = [
   },
   {
     id: 'pop-tamil',
+    categoryId: 'tamil-culture',
     label: 'Tamil Culture',
     subtitle: 'Sangam & traditions',
     quizCount: 12,
@@ -336,6 +338,7 @@ export const POPULAR_TOPICS: PopularTopic[] = [
   },
   {
     id: 'pop-festivals',
+    categoryId: 'festivals',
     label: 'Festivals',
     subtitle: 'Light & harvest',
     quizCount: 10,
@@ -346,6 +349,7 @@ export const POPULAR_TOPICS: PopularTopic[] = [
   },
   {
     id: 'pop-world',
+    categoryId: 'world-culture',
     label: 'World Culture',
     subtitle: 'Global traditions',
     quizCount: 10,

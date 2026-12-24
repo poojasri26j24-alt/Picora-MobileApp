@@ -4,6 +4,8 @@ export {
   TODAY_DATE_KEY,
   TOPIC_CHALLENGES,
 } from './challenges';
+export { contentRegistry } from './content-registry';
+export type { ContentValidationReport } from './content-registry';
 export { LEARNING_TOPICS } from './learning-content';
 export {
   ACHIEVEMENTS,

@@ -13,7 +13,7 @@ import {
   TopicCard,
 } from '@/components';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
-import { QUIZ_CATEGORIES } from '@/data';
+import { contentRegistry } from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
 import { learningService } from '@/services';
 import { useAppTheme, useLibraryStore } from '@/stores';
@@ -41,6 +41,7 @@ export function LearnScreen() {
 
   const [mode, setMode] = useState<LearnMode>('discover');
 
+  const allCategories = contentRegistry.getCategories();
   const isFiltering = searchQuery.trim().length > 0 || selectedCategoryFilter !== 'all';
 
   const popularTopics = useMemo(() => learningService.getPopularTopics(), []);
@@ -280,7 +281,7 @@ export function LearnScreen() {
                   </Text>
                 </Pressable>
 
-                {QUIZ_CATEGORIES.map((cat) => {
+                {allCategories.map((cat) => {
                   const active = selectedCategoryFilter === cat.id;
                   return (
                     <Pressable
@@ -403,7 +404,7 @@ export function LearnScreen() {
                       subtitle="10 cultural subjects • 20 full lessons"
                     />
                     <View style={styles.list}>
-                      {QUIZ_CATEGORIES.map((cat) => {
+                      {allCategories.map((cat) => {
                         const iconBg = isDark ? cat.tintMutedDark : cat.tintMutedLight;
                         const progress = clampProgress(cat.completedQuizzes, cat.totalQuizzes);
                         const topicCount = learningService.getTopicCountForCategory(cat.id);

@@ -1,10 +1,11 @@
+import { EXTRA_QUIZ_QUESTIONS } from '@/data/quiz-questions-extra';
 import type { QuizQuestion } from '@/types/quiz';
 
 /**
- * 50 unique multiple-choice questions across all 10 QUIZORA cultural categories
- * (5 per category, spanning Easy, Moderate, and Hard difficulty levels).
+ * 100 unique multiple-choice questions across all 10 QUIZORA cultural categories
+ * (10 per category, spanning Easy, Moderate, and Hard difficulty levels).
  */
-export const QUIZ_QUESTIONS: QuizQuestion[] = [
+export const BASE_QUIZ_QUESTIONS: QuizQuestion[] = [
   // 1. Indian Culture
   {
     id: 'q-ic-1',
@@ -599,4 +600,9 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     correctIndex: 1,
     explanation: 'Bharat Ratna M. S. Subbulakshmi performed at the United Nations in 1966.',
   },
+];
+
+export const QUIZ_QUESTIONS: QuizQuestion[] = [
+  ...BASE_QUIZ_QUESTIONS,
+  ...EXTRA_QUIZ_QUESTIONS,
 ];
