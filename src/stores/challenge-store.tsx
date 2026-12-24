@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { ALL_CHALLENGES, QUIZ_CATEGORIES, TODAY_DATE_KEY } from '@/data';
+import { ALL_CHALLENGES, contentRegistry, TODAY_DATE_KEY } from '@/data';
 import { persistence, type PersistedAnswerRow } from '@/database';
 import type {
   AchievementBadge,
@@ -114,7 +114,9 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const recordQuizOutcome = useCallback((outcome: QuizOutcomeInput) => {
-    const category = QUIZ_CATEGORIES.find((c) => c.id === outcome.categoryId);
+    const category = contentRegistry
+      .getCategories()
+      .find((c) => c.id === outcome.categoryId);
     const accuracy =
       outcome.totalQuestions > 0
         ? Math.round((outcome.correct / outcome.totalQuestions) * 100)
@@ -189,8 +191,12 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
     (xp: number) => {
       if (xp > 0) {
         const nextPoints = totalPoints + xp;
+        const nextStreak = Math.max(1, streakDays);
         setTotalPoints(nextPoints);
-        persistence.savePointsAndStreak(nextPoints, streakDays).catch(() => undefined);
+        if (nextStreak !== streakDays) {
+          setStreakDays(nextStreak);
+        }
+        persistence.savePointsAndStreak(nextPoints, nextStreak).catch(() => undefined);
       }
     },
     [streakDays, totalPoints],

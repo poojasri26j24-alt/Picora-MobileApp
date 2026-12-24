@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useMemo } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,14 +23,18 @@ import {
   Typography,
 } from '@/constants';
 import {
-  CONTINUE_LEARNING_ITEMS,
   DAILY_CULTURAL_CHALLENGE,
   DAILY_GOAL,
   POPULAR_TOPICS,
-  WEEKLY_ACTIVITY,
 } from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
-import { useAppTheme, useChallengeStore, useUserProfile } from '@/stores';
+import { analyticsService, learningService } from '@/services';
+import {
+  useAppTheme,
+  useChallengeStore,
+  useLibraryStore,
+  useUserProfile,
+} from '@/stores';
 import {
   clampProgress,
   formatDurationSeconds,
@@ -38,17 +43,21 @@ import {
   formatXp,
 } from '@/utils';
 
-const MAX_WEEKLY_XP = Math.max(...WEEKLY_ACTIVITY.map((entry) => entry.xp));
-
 export function HomeScreen() {
   const { colors: theme, isDark } = useAppTheme();
   const { profile } = useUserProfile();
-  const { totalPoints, streakDays, accuracyPercent, isChallengeCompleted } = useChallengeStore();
+  const {
+    totalPoints,
+    streakDays,
+    accuracyPercent,
+    quizHistory,
+    isChallengeCompleted,
+  } = useChallengeStore();
+  const { recentlyViewedIds, completedTopicIds, recordRecentlyViewed } = useLibraryStore();
   const { horizontalPadding, categoryColumns, sectionGap, isTablet } = useResponsive();
   const insets = useSafeAreaInsets();
   const {
     categories,
-    featuredQuizzes,
     dailyChallenge,
     userStats,
     previewQuiz,
@@ -64,12 +73,53 @@ export function HomeScreen() {
   const categoryGap = Spacing.twoHalf;
   const categoryItemBasis = categoryColumns === 3 ? '31.5%' : '47.5%';
 
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayStats = useMemo(() => {
+    const todayEntries = quizHistory.filter(
+      (entry) => entry.completedAt.slice(0, 10) === todayKey,
+    );
+    const earnedPointsToday = todayEntries.reduce((sum, entry) => sum + entry.xpEarned, 0);
+    const completedQuizzesToday = todayEntries.length;
+    const totalSecondsToday = todayEntries.reduce(
+      (sum, entry) => sum + entry.timeTakenSeconds,
+      0,
+    );
+    const completedMinutesToday =
+      totalSecondsToday > 0 ? Math.max(1, Math.round(totalSecondsToday / 60)) : 0;
+
+    return {
+      earnedPointsToday,
+      completedQuizzesToday,
+      completedMinutesToday,
+    };
+  }, [quizHistory, todayKey]);
+
   const dailyGoalProgress = clampProgress(
-    DAILY_GOAL.earnedPointsToday,
+    todayStats.earnedPointsToday,
     DAILY_GOAL.targetPointsToday,
   );
   const dailyGoalPercent = Math.round(dailyGoalProgress * 100);
-  const remainingPoints = Math.max(0, DAILY_GOAL.targetPointsToday - DAILY_GOAL.earnedPointsToday);
+  const remainingPoints = Math.max(
+    0,
+    DAILY_GOAL.targetPointsToday - todayStats.earnedPointsToday,
+  );
+
+  const weeklyActivity = useMemo(
+    () => analyticsService.getWeeklyActivity(quizHistory),
+    [quizHistory],
+  );
+  const maxWeeklyXp = Math.max(100, ...weeklyActivity.map((entry) => entry.xp));
+
+  const continueLearningTopics = useMemo(() => {
+    const allTopics = learningService.getAllTopics();
+    const recent = learningService.getTopicsByIds(recentlyViewedIds);
+    const uncompleted = allTopics.filter(
+      (topic) =>
+        !completedTopicIds.includes(topic.id) &&
+        !recent.some((r) => r.id === topic.id),
+    );
+    return [...recent, ...uncompleted].slice(0, 4);
+  }, [completedTopicIds, recentlyViewedIds]);
 
   const totalCompleted = categories.reduce((sum, cat) => sum + cat.completedQuizzes, 0);
   const totalQuizzes = categories.reduce((sum, cat) => sum + cat.totalQuizzes, 0);
@@ -189,8 +239,8 @@ export function HomeScreen() {
                     Daily Learning Goal
                   </Text>
                   <Text style={[styles.goalSubtitle, { color: theme.textMuted }]}>
-                    {DAILY_GOAL.completedMinutes}/{DAILY_GOAL.targetMinutes} min •{' '}
-                    {DAILY_GOAL.completedQuizzes}/{DAILY_GOAL.targetQuizzes} quizzes
+                    {todayStats.completedMinutesToday}/{DAILY_GOAL.targetMinutes} min •{' '}
+                    {todayStats.completedQuizzesToday}/{DAILY_GOAL.targetQuizzes} quizzes
                   </Text>
                 </View>
               </View>
@@ -201,7 +251,7 @@ export function HomeScreen() {
 
             <View style={styles.goalFooter}>
               <Text style={[styles.goalMeta, { color: theme.textSecondary }]}>
-                {DAILY_GOAL.earnedPointsToday} / {DAILY_GOAL.targetPointsToday} pts earned today
+                {todayStats.earnedPointsToday} / {DAILY_GOAL.targetPointsToday} pts earned today
               </Text>
               <Text style={[styles.goalHighlight, { color: theme.accent }]}>
                 {remainingPoints === 0 ? 'Goal complete!' : `${remainingPoints} pts left`}
@@ -277,39 +327,66 @@ export function HomeScreen() {
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.horizontalRow}>
-              {CONTINUE_LEARNING_ITEMS.map((item) => {
-                const ratio = clampProgress(item.completedLessons, item.totalLessons);
-                const linkedQuiz =
-                  featuredQuizzes.find((quiz) => quiz.id === item.linkedQuizId) ?? dailyChallenge;
+              {continueLearningTopics.map((topic) => {
+                const cat = categories.find((c) => c.id === topic.categoryId);
+                const catTopics = learningService.getTopicsByCategory(topic.categoryId);
+                const doneInCat = catTopics.filter((t) =>
+                  completedTopicIds.includes(t.id),
+                ).length;
+                const ratio = clampProgress(doneInCat, catTopics.length);
+                const tint = cat?.tint ?? theme.primary;
 
                 return (
                   <Pressable
-                    key={item.id}
-                    onPress={() => openPreview(linkedQuiz)}
+                    key={topic.id}
+                    onPress={() => {
+                      recordRecentlyViewed(topic.id);
+                      router.push({
+                        pathname: '/learn/topic/[topicId]',
+                        params: { topicId: topic.id },
+                      });
+                    }}
                     style={({ pressed }) => [styles.continueWrap, pressed && styles.pressed]}>
                     <SurfaceCard style={styles.continueCard}>
                       <View style={styles.continueTop}>
                         <View
                           style={[
                             styles.continueIcon,
-                            { backgroundColor: `${item.tint}20` },
+                            { backgroundColor: `${tint}20` },
                           ]}>
-                          <SymbolView name={item.icon} size={20} tintColor={item.tint} />
+                          <SymbolView
+                            name={
+                              cat?.icon ?? {
+                                ios: 'book.fill',
+                                android: 'auto_stories',
+                                web: 'auto_stories',
+                              }
+                            }
+                            size={20}
+                            tintColor={tint}
+                          />
                         </View>
-                        <Badge label={`${Math.round(ratio * 100)}%`} variant="neutral" />
+                        <Badge
+                          label={
+                            completedTopicIds.includes(topic.id)
+                              ? 'Done'
+                              : `${Math.round(ratio * 100)}%`
+                          }
+                          variant={completedTopicIds.includes(topic.id) ? 'accent' : 'neutral'}
+                        />
                       </View>
                       <Text style={[styles.continueCategory, { color: theme.textMuted }]}>
-                        {item.categoryName}
+                        {cat?.name ?? 'Culture'}
                       </Text>
                       <Text
                         style={[styles.continueTitle, { color: theme.text }]}
                         numberOfLines={2}>
-                        {item.title}
+                        {topic.title}
                       </Text>
-                      <ProgressBar progress={ratio} color={item.tint} height={6} />
+                      <ProgressBar progress={ratio} color={tint} height={6} />
                       <View style={styles.continueFooter}>
                         <Text style={[styles.continueMeta, { color: theme.textMuted }]}>
-                          {item.completedLessons}/{item.totalLessons} lessons
+                          {doneInCat}/{catTopics.length} topics
                         </Text>
                         <Text style={[styles.resumeText, { color: theme.primary }]}>
                           Resume →
@@ -452,11 +529,13 @@ export function HomeScreen() {
                 <ProgressBar progress={overallProgress} color={theme.primary} height={8} />
 
                 <View style={styles.miniBarsRow}>
-                  {WEEKLY_ACTIVITY.map((entry) => {
-                    const heightPercent = Math.round((entry.xp / MAX_WEEKLY_XP) * 100);
-                    const isPeak = entry.xp === MAX_WEEKLY_XP;
+                  {weeklyActivity.map((entry) => {
+                    const heightPercent =
+                      entry.xp > 0 ? Math.max(12, Math.round((entry.xp / maxWeeklyXp) * 100)) : 6;
+                    const isPeak = entry.xp > 0 && entry.xp === maxWeeklyXp;
+                    const isActive = entry.xp > 0;
                     return (
-                      <View key={entry.day} style={styles.miniBarCol}>
+                      <View key={entry.dateKey} style={styles.miniBarCol}>
                         <View
                           style={[
                             styles.miniBarTrack,
@@ -467,13 +546,17 @@ export function HomeScreen() {
                               styles.miniBarFill,
                               {
                                 height: `${heightPercent}%`,
-                                backgroundColor: isPeak ? theme.primary : theme.info,
+                                backgroundColor: isPeak
+                                  ? theme.primary
+                                  : isActive
+                                    ? theme.info
+                                    : theme.cardBorder,
                               },
                             ]}
                           />
                         </View>
                         <Text style={[styles.miniBarDay, { color: theme.textMuted }]}>
-                          {entry.day.charAt(0)}
+                          {entry.dayLabel.charAt(0)}
                         </Text>
                       </View>
                     );

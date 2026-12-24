@@ -266,6 +266,14 @@ export function QuizResultsScreen({
             />
           </View>
 
+          <Button
+            label="View Progress & Charts"
+            variant="ghost"
+            icon={{ ios: 'chart.line.uptrend.xyaxis', android: 'trending_up', web: 'trending_up' }}
+            onPress={() => router.replace('/progress')}
+            fullWidth
+          />
+
           {/* Detailed Answer Review */}
           {showReview ? (
             <View style={styles.reviewSection}>

@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { DAILY_CHALLENGE, FEATURED_QUIZZES, QUIZ_CATEGORIES, USER_STATS } from '@/data';
+import { contentRegistry, DAILY_CHALLENGE, FEATURED_QUIZZES, USER_STATS } from '@/data';
 import type { Difficulty, FeaturedQuiz, QuizCategory, UserStats } from '@/types';
 
 type QuizState = {
@@ -26,7 +26,7 @@ type QuizAction =
   | { type: 'CLOSE_PREVIEW' };
 
 const initialState: QuizState = {
-  categories: QUIZ_CATEGORIES,
+  categories: contentRegistry.getCategories(),
   featuredQuizzes: FEATURED_QUIZZES,
   dailyChallenge: DAILY_CHALLENGE,
   userStats: USER_STATS,
