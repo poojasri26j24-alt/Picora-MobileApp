@@ -1,3 +1,9 @@
+export type {
+  AchievementBadge,
+  ChallengeKind,
+  CompletedChallengeRecord,
+  CulturalChallenge,
+} from './challenge';
 export type { QuizAttemptRecord, LocalDatabaseSnapshot, QuizDatabaseClient } from './database';
 export type { LearningLevel, LearningTopic } from './learning';
 export type { AppRoute, MainTabName, TabItemConfig } from './navigation';

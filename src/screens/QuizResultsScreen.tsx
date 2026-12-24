@@ -20,6 +20,7 @@ export type QuizResultsScreenProps = {
   answers: Record<string, number>;
   timeTakenSeconds: number;
   xpEarned: number;
+  duplicateRewardBlocked?: boolean;
   onRetry: () => void;
 };
 
@@ -30,6 +31,7 @@ export function QuizResultsScreen({
   answers,
   timeTakenSeconds,
   xpEarned,
+  duplicateRewardBlocked = false,
   onRetry,
 }: QuizResultsScreenProps) {
   const { colors: theme, isDark } = useAppTheme();
@@ -167,8 +169,14 @@ export function QuizResultsScreen({
 
             <View style={styles.progressWrap}>
               <ProgressBar progress={summary.accuracy / 100} color={theme.accent} height={8} />
-              <Text style={[styles.xpEarnedText, { color: theme.primary }]}>
-                {formatXp(xpEarned)} earned this attempt
+              <Text
+                style={[
+                  styles.xpEarnedText,
+                  { color: duplicateRewardBlocked ? theme.textMuted : theme.primary },
+                ]}>
+                {duplicateRewardBlocked
+                  ? 'Practice Replay — Challenge reward already claimed'
+                  : `${formatXp(xpEarned)} earned this attempt`}
               </Text>
             </View>
           </SurfaceCard>

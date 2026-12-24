@@ -23,15 +23,16 @@ import {
 } from '@/constants';
 import {
   CONTINUE_LEARNING_ITEMS,
+  DAILY_CULTURAL_CHALLENGE,
   DAILY_GOAL,
   POPULAR_TOPICS,
   WEEKLY_ACTIVITY,
 } from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
-import { useAppTheme } from '@/stores';
+import { useAppTheme, useChallengeStore } from '@/stores';
 import {
   clampProgress,
-  formatMinutes,
+  formatDurationSeconds,
   formatNumber,
   formatStreak,
   formatXp,
@@ -41,6 +42,7 @@ const MAX_WEEKLY_XP = Math.max(...WEEKLY_ACTIVITY.map((entry) => entry.xp));
 
 export function HomeScreen() {
   const { colors: theme, isDark } = useAppTheme();
+  const { totalPoints, streakDays, isChallengeCompleted } = useChallengeStore();
   const { horizontalPadding, categoryColumns, sectionGap, isTablet } = useResponsive();
   const insets = useSafeAreaInsets();
   const {
@@ -52,6 +54,8 @@ export function HomeScreen() {
     openPreview,
     closePreview,
   } = useQuizzes();
+
+  const dailyDone = isChallengeCompleted(DAILY_CULTURAL_CHALLENGE.id);
 
   const bottomPadding =
     (Platform.OS === 'web' ? 96 : insets.bottom + BottomTabInset) + Spacing.four;
@@ -128,7 +132,7 @@ export function HomeScreen() {
                 />
               </View>
               <Text style={[styles.statValue, { color: theme.text }]}>
-                {formatNumber(userStats.totalXp)}
+                {formatNumber(totalPoints)}
               </Text>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>Total Points</Text>
             </SurfaceCard>
@@ -146,7 +150,7 @@ export function HomeScreen() {
                 />
               </View>
               <Text style={[styles.statValue, { color: theme.text }]}>
-                {formatStreak(userStats.streakDays)}
+                {formatStreak(streakDays)}
               </Text>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>Streak</Text>
             </SurfaceCard>
@@ -219,23 +223,44 @@ export function HomeScreen() {
             ]}>
             <View style={[styles.heroOrb, { backgroundColor: theme.heroGlow }]} />
             <View style={styles.heroTopRow}>
-              <Badge label="DAILY CHALLENGE" variant="hero" />
-              <Badge label={formatXp(dailyChallenge.xpReward)} variant="hero" />
+              <Badge
+                label={dailyDone ? 'COMPLETED TODAY' : 'DAILY CHALLENGE'}
+                variant="hero"
+              />
+              <Badge
+                label={dailyDone ? 'Reward Claimed' : formatXp(DAILY_CULTURAL_CHALLENGE.xpReward)}
+                variant="hero"
+              />
             </View>
             <View style={styles.heroTextBlock}>
               <Text style={[styles.heroTitle, { color: theme.heroText }]}>
-                {dailyChallenge.title}
+                {DAILY_CULTURAL_CHALLENGE.title}
               </Text>
               <Text style={[styles.heroDescription, { color: theme.heroTextMuted }]}>
-                {dailyChallenge.questionCount} questions •{' '}
-                {formatMinutes(dailyChallenge.durationMinutes)} • {dailyChallenge.difficulty}
+                {DAILY_CULTURAL_CHALLENGE.questionCount} questions • Timed{' '}
+                {formatDurationSeconds(DAILY_CULTURAL_CHALLENGE.timeLimitSeconds)} •{' '}
+                {DAILY_CULTURAL_CHALLENGE.difficulty}
               </Text>
             </View>
             <Button
-              label="Start Challenge"
+              label={dailyDone ? 'Replay Challenge' : 'Start Timed Challenge'}
               variant="hero"
               icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
-              onPress={() => openPreview(dailyChallenge)}
+              onPress={() =>
+                router.push({
+                  pathname: '/quiz/session',
+                  params: {
+                    categoryId: DAILY_CULTURAL_CHALLENGE.categoryId,
+                    topicId: DAILY_CULTURAL_CHALLENGE.topicId,
+                    difficulty: DAILY_CULTURAL_CHALLENGE.difficulty,
+                    questionCount: String(DAILY_CULTURAL_CHALLENGE.questionCount),
+                    title: DAILY_CULTURAL_CHALLENGE.title,
+                    challengeId: DAILY_CULTURAL_CHALLENGE.id,
+                    timeLimitSeconds: String(DAILY_CULTURAL_CHALLENGE.timeLimitSeconds),
+                    rewardXp: String(DAILY_CULTURAL_CHALLENGE.xpReward),
+                  },
+                })
+              }
               fullWidth
             />
           </View>

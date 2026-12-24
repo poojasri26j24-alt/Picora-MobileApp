@@ -19,22 +19,28 @@ import {
   Spacing,
   Typography,
 } from '@/constants';
+import { DAILY_CULTURAL_CHALLENGE, TOPIC_CHALLENGES } from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
 import { learningService, quizService } from '@/services';
-import { useAppTheme } from '@/stores';
-import type { Difficulty, QuizQuestionCount } from '@/types';
-import { formatMinutes, formatXp, getDifficultyBadgeVariant } from '@/utils';
+import { useAppTheme, useChallengeStore } from '@/stores';
+import type { CulturalChallenge, Difficulty, QuizQuestionCount } from '@/types';
+import {
+  formatDurationSeconds,
+  formatMinutes,
+  formatXp,
+  getDifficultyBadgeVariant,
+} from '@/utils';
 
 const DIFFICULTY_LEVELS: Difficulty[] = ['Easy', 'Moderate', 'Hard'];
 const DIFFICULTY_FILTERS: ('All' | Difficulty)[] = ['All', 'Easy', 'Moderate', 'Hard'];
 
 export function QuizScreen() {
   const { colors: theme, isDark } = useAppTheme();
+  const { isChallengeCompleted, getCompletedChallenge } = useChallengeStore();
   const { horizontalPadding, sectionGap } = useResponsive();
   const insets = useSafeAreaInsets();
   const {
     categories,
-    dailyChallenge,
     filteredQuizzes,
     selectedDifficulty,
     previewQuiz,
@@ -42,6 +48,25 @@ export function QuizScreen() {
     openPreview,
     closePreview,
   } = useQuizzes();
+
+  const launchChallenge = (challenge: CulturalChallenge) => {
+    router.push({
+      pathname: '/quiz/session',
+      params: {
+        categoryId: challenge.categoryId,
+        topicId: challenge.topicId,
+        difficulty: challenge.difficulty,
+        questionCount: String(challenge.questionCount),
+        title: challenge.title,
+        challengeId: challenge.id,
+        timeLimitSeconds: String(challenge.timeLimitSeconds),
+        rewardXp: String(challenge.xpReward),
+      },
+    });
+  };
+
+  const dailyDone = isChallengeCompleted(DAILY_CULTURAL_CHALLENGE.id);
+  const dailyRecord = getCompletedChallenge(DAILY_CULTURAL_CHALLENGE.id);
 
   // Quiz Builder state
   const [builderCategoryId, setBuilderCategoryId] = useState<string>('all');
@@ -396,7 +421,7 @@ export function QuizScreen() {
             </View>
           </SurfaceCard>
 
-          {/* Daily Challenge Hero */}
+          {/* Daily Cultural Challenge Hero */}
           <View
             style={[
               styles.heroCard,
@@ -405,23 +430,119 @@ export function QuizScreen() {
             ]}>
             <View style={[styles.heroOrb, { backgroundColor: theme.heroGlow }]} />
             <View style={styles.heroTop}>
-              <Badge label="DAILY MIX" variant="hero" />
-              <Badge label={formatXp(dailyChallenge.xpReward)} variant="hero" />
+              <Badge
+                label={dailyDone ? 'COMPLETED TODAY' : 'DAILY CULTURAL QUIZ'}
+                variant="hero"
+              />
+              <Badge
+                label={dailyDone ? 'Reward Claimed' : formatXp(DAILY_CULTURAL_CHALLENGE.xpReward)}
+                variant="hero"
+              />
             </View>
             <Text style={[styles.heroTitle, { color: theme.heroText }]}>
-              {dailyChallenge.title}
+              {DAILY_CULTURAL_CHALLENGE.title}
             </Text>
             <Text style={[styles.heroMeta, { color: theme.heroTextMuted }]}>
-              {dailyChallenge.questionCount} questions •{' '}
-              {formatMinutes(dailyChallenge.durationMinutes)} • {dailyChallenge.difficulty}
+              {DAILY_CULTURAL_CHALLENGE.questionCount} questions • Timed{' '}
+              {formatDurationSeconds(DAILY_CULTURAL_CHALLENGE.timeLimitSeconds)} •{' '}
+              {DAILY_CULTURAL_CHALLENGE.difficulty}
+              {dailyRecord ? ` • Best: ${dailyRecord.score}/${dailyRecord.totalQuestions}` : ''}
             </Text>
             <Button
-              label="Preview Daily Quiz"
+              label={dailyDone ? 'Replay for Practice' : 'Start Timed Challenge'}
               variant="hero"
               icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
-              onPress={() => openPreview(dailyChallenge)}
+              onPress={() => launchChallenge(DAILY_CULTURAL_CHALLENGE)}
               fullWidth
             />
+          </View>
+
+          {/* Topic-Based Timed Challenges */}
+          <View style={styles.sectionBlock}>
+            <SectionHeader
+              title="Topic Challenges"
+              subtitle="Timed sprints with one-time XP rewards"
+            />
+            <View style={styles.list}>
+              {TOPIC_CHALLENGES.map((challenge) => {
+                const completed = isChallengeCompleted(challenge.id);
+                const record = getCompletedChallenge(challenge.id);
+
+                return (
+                  <Pressable
+                    key={challenge.id}
+                    onPress={() => launchChallenge(challenge)}
+                    style={({ pressed }) => pressed && styles.pressed}>
+                    <SurfaceCard style={styles.quizCard}>
+                      <View style={styles.quizBody}>
+                        <View style={styles.quizTop}>
+                          <Badge
+                            label={challenge.difficulty}
+                            variant={getDifficultyBadgeVariant(challenge.difficulty)}
+                          />
+                          <Badge
+                            label={completed ? 'Completed' : challenge.badgeTitle}
+                            variant={completed ? 'accent' : 'primary'}
+                          />
+                        </View>
+                        <Text style={[styles.quizTitle, { color: theme.text }]}>
+                          {challenge.title}
+                        </Text>
+                        <Text
+                          style={[styles.quizDescription, { color: theme.textSecondary }]}
+                          numberOfLines={2}>
+                          {challenge.subtitle}
+                        </Text>
+                        <View style={styles.quizFooter}>
+                          <View style={styles.metaRow}>
+                            <SymbolView
+                              name={{ ios: 'clock', android: 'timer', web: 'timer' }}
+                              size={14}
+                              tintColor={theme.textMuted}
+                            />
+                            <Text style={[styles.metaText, { color: theme.textMuted }]}>
+                              {challenge.questionCount} Q •{' '}
+                              {formatDurationSeconds(challenge.timeLimitSeconds)}
+                              {record ? ` • ${record.accuracyPercent}%` : ''}
+                            </Text>
+                          </View>
+                          <Text
+                            style={[
+                              styles.xpText,
+                              { color: completed ? theme.accent : theme.primary },
+                            ]}>
+                            {completed ? 'Claimed' : formatXp(challenge.xpReward)}
+                          </Text>
+                        </View>
+                      </View>
+                      <View
+                        style={[
+                          styles.playCircle,
+                          {
+                            backgroundColor: completed
+                              ? theme.accentMuted
+                              : theme.primaryMuted,
+                          },
+                        ]}>
+                        <SymbolView
+                          name={
+                            completed
+                              ? {
+                                  ios: 'checkmark.circle.fill',
+                                  android: 'check_circle',
+                                  web: 'check_circle',
+                                }
+                              : { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }
+                          }
+                          size={18}
+                          tintColor={completed ? theme.accent : theme.primary}
+                        />
+                      </View>
+                    </SurfaceCard>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
 
           {/* Featured Quizzes Filter & List */}

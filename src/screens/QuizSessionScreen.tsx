@@ -9,7 +9,7 @@ import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/
 import { useResponsive } from '@/hooks';
 import { QuizResultsScreen } from '@/screens/QuizResultsScreen';
 import { learningService, quizService, statsService } from '@/services';
-import { useAppTheme } from '@/stores';
+import { useAppTheme, useChallengeStore } from '@/stores';
 import type { Difficulty } from '@/types';
 import {
   clampProgress,
@@ -25,6 +25,9 @@ export type QuizSessionScreenProps = {
   difficulty: Difficulty;
   questionCount: number;
   title?: string;
+  challengeId?: string;
+  timeLimitSeconds?: number;
+  rewardXp?: number;
 };
 
 export function QuizSessionScreen({
@@ -33,8 +36,12 @@ export function QuizSessionScreen({
   difficulty,
   questionCount,
   title,
+  challengeId,
+  timeLimitSeconds,
+  rewardXp,
 }: QuizSessionScreenProps) {
   const { colors: theme, isDark } = useAppTheme();
+  const { recordChallengeCompletion, awardStandardQuizPoints } = useChallengeStore();
   const { horizontalPadding, sectionGap } = useResponsive();
   const insets = useSafeAreaInsets();
 
@@ -43,6 +50,8 @@ export function QuizSessionScreen({
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [timeTakenSeconds, setTimeTakenSeconds] = useState(0);
+  const [awardedXp, setAwardedXp] = useState(0);
+  const [duplicateRewardBlocked, setDuplicateRewardBlocked] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   const questions = useMemo(
@@ -117,23 +126,70 @@ export function QuizSessionScreen({
         correct += 1;
       }
     }
-    setTimeTakenSeconds(elapsedSeconds);
+    const finalElapsed = timeLimitSeconds
+      ? Math.min(elapsedSeconds, timeLimitSeconds)
+      : elapsedSeconds;
+
+    let finalXp = xpEarned;
+    let isDuplicate = false;
+
+    if (challengeId) {
+      const result = recordChallengeCompletion({
+        challengeId,
+        score: correct,
+        totalQuestions: totalCount,
+        timeTakenSeconds: finalElapsed,
+        baseXpReward: rewardXp ?? xpEarned,
+      });
+      finalXp = result.xpAwarded;
+      isDuplicate = result.duplicateBlocked;
+    } else {
+      awardStandardQuizPoints(xpEarned);
+    }
+
+    setAwardedXp(finalXp);
+    setDuplicateRewardBlocked(isDuplicate);
+    setTimeTakenSeconds(finalElapsed);
     setIsSubmitted(true);
     statsService
       .recordQuizAttempt({
-        quizId: `session-${categoryId}-${topicId}-${difficulty}`,
+        quizId: challengeId ?? `session-${categoryId}-${topicId}-${difficulty}`,
         score: correct,
         totalQuestions: totalCount,
-        xpEarned,
+        xpEarned: finalXp,
       })
       .catch(() => undefined);
-  }, [answers, categoryId, difficulty, elapsedSeconds, questions, topicId, totalCount, xpEarned]);
+  }, [
+    answers,
+    awardStandardQuizPoints,
+    categoryId,
+    challengeId,
+    difficulty,
+    elapsedSeconds,
+    questions,
+    recordChallengeCompletion,
+    rewardXp,
+    timeLimitSeconds,
+    topicId,
+    totalCount,
+    xpEarned,
+  ]);
+
+  // Auto-submit timed quizzes when countdown reaches 0
+  useEffect(() => {
+    if (!timeLimitSeconds || isSubmitted) return;
+    if (elapsedSeconds >= timeLimitSeconds) {
+      handleFinishQuiz();
+    }
+  }, [elapsedSeconds, handleFinishQuiz, isSubmitted, timeLimitSeconds]);
 
   const handleRetry = () => {
     setAnswers({});
     setCurrentIndex(0);
     setElapsedSeconds(0);
     setTimeTakenSeconds(0);
+    setAwardedXp(0);
+    setDuplicateRewardBlocked(false);
     setIsSubmitted(false);
     setAttemptSeed((seed) => seed + 1);
   };
@@ -160,11 +216,16 @@ export function QuizSessionScreen({
         questions={questions}
         answers={answers}
         timeTakenSeconds={timeTakenSeconds}
-        xpEarned={xpEarned}
+        xpEarned={awardedXp}
+        duplicateRewardBlocked={duplicateRewardBlocked}
         onRetry={handleRetry}
       />
     );
   }
+
+  const isTimed = typeof timeLimitSeconds === 'number' && timeLimitSeconds > 0;
+  const remainingSeconds = isTimed ? Math.max(0, timeLimitSeconds - elapsedSeconds) : elapsedSeconds;
+  const isLowTime = isTimed && remainingSeconds <= 30;
 
   const chosenOption = answers[currentQuestion.id];
   const isQuestionAnswered = chosenOption !== undefined;
@@ -206,15 +267,22 @@ export function QuizSessionScreen({
               <View
                 style={[
                   styles.timerPill,
-                  { backgroundColor: theme.card, borderColor: theme.cardBorder },
+                  {
+                    backgroundColor: isLowTime ? theme.dangerMuted : theme.card,
+                    borderColor: isLowTime ? theme.danger : theme.cardBorder,
+                  },
                 ]}>
                 <SymbolView
                   name={{ ios: 'clock', android: 'timer', web: 'timer' }}
                   size={14}
-                  tintColor={theme.primary}
+                  tintColor={isLowTime ? theme.danger : theme.primary}
                 />
-                <Text style={[styles.timerText, { color: theme.text }]}>
-                  {formatDurationSeconds(elapsedSeconds)}
+                <Text
+                  style={[
+                    styles.timerText,
+                    { color: isLowTime ? theme.danger : theme.text },
+                  ]}>
+                  {formatDurationSeconds(remainingSeconds)}
                 </Text>
               </View>
               <Badge label={`${answeredCount}/${totalCount}`} variant="primary" />

@@ -4,15 +4,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, ProgressBar, SectionHeader, SurfaceCard } from '@/components';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
-import { ACHIEVEMENTS, WEEKLY_ACTIVITY } from '@/data';
+import { WEEKLY_ACTIVITY } from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
-import { useAppTheme } from '@/stores';
+import { useAppTheme, useChallengeStore } from '@/stores';
 import { clampProgress, formatNumber, formatStreak } from '@/utils';
 
 const MAX_BAR_XP = Math.max(...WEEKLY_ACTIVITY.map((entry) => entry.xp));
 
 export function ProgressScreen() {
   const { colors: theme } = useAppTheme();
+  const { totalPoints, streakDays, achievements, completedChallengeCount } = useChallengeStore();
   const { horizontalPadding, sectionGap } = useResponsive();
   const insets = useSafeAreaInsets();
   const { categories, userStats } = useQuizzes();
@@ -49,21 +50,21 @@ export function ProgressScreen() {
           <View style={styles.statsRow}>
             <SurfaceCard style={styles.statCard}>
               <Text style={[styles.statValue, { color: theme.warning }]}>
-                {formatStreak(userStats.streakDays)}
+                {formatStreak(streakDays)}
               </Text>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>Streak</Text>
             </SurfaceCard>
             <SurfaceCard style={styles.statCard}>
               <Text style={[styles.statValue, { color: theme.primary }]}>
-                {formatNumber(userStats.totalXp)}
+                {formatNumber(totalPoints)}
               </Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Total XP</Text>
+              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Total Points</Text>
             </SurfaceCard>
             <SurfaceCard style={styles.statCard}>
               <Text style={[styles.statValue, { color: theme.accent }]}>
-                {userStats.accuracyPercent}%
+                {completedChallengeCount}
               </Text>
-              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Accuracy</Text>
+              <Text style={[styles.statLabel, { color: theme.textMuted }]}>Challenges</Text>
             </SurfaceCard>
           </View>
 
@@ -136,9 +137,9 @@ export function ProgressScreen() {
 
           {/* Achievements */}
           <View style={styles.sectionBlock}>
-            <SectionHeader title="Achievements" subtitle="Unlock badges as you learn" />
+            <SectionHeader title="Achievement Badges" subtitle="Unlock rewards as you complete challenges" />
             <View style={styles.badgeList}>
-              {ACHIEVEMENTS.map((item) => (
+              {achievements.map((item) => (
                 <SurfaceCard key={item.id} style={styles.achievementCard}>
                   <View
                     style={[
@@ -150,11 +151,7 @@ export function ProgressScreen() {
                       },
                     ]}>
                     <SymbolView
-                      name={{
-                        ios: 'trophy.fill',
-                        android: 'emoji_events',
-                        web: 'emoji_events',
-                      }}
+                      name={item.icon}
                       size={20}
                       tintColor={item.unlocked ? theme[item.tintKey] : theme.textMuted}
                     />
@@ -164,11 +161,11 @@ export function ProgressScreen() {
                       {item.title}
                     </Text>
                     <Text style={[styles.achievementSubtitle, { color: theme.textSecondary }]}>
-                      {item.subtitle}
+                      {item.description}
                     </Text>
                   </View>
                   <Badge
-                    label={item.unlocked ? 'Unlocked' : 'Locked'}
+                    label={item.unlocked ? 'Unlocked' : item.progressLabel}
                     variant={item.unlocked ? 'accent' : 'neutral'}
                   />
                 </SurfaceCard>

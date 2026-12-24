@@ -4,12 +4,24 @@ import { QuizSessionScreen } from '@/screens';
 import type { Difficulty } from '@/types';
 
 export default function QuizSessionRoute() {
-  const { categoryId, topicId, difficulty, questionCount, title } = useLocalSearchParams<{
+  const {
+    categoryId,
+    topicId,
+    difficulty,
+    questionCount,
+    title,
+    challengeId,
+    timeLimitSeconds,
+    rewardXp,
+  } = useLocalSearchParams<{
     categoryId?: string;
     topicId?: string;
     difficulty?: string;
     questionCount?: string;
     title?: string;
+    challengeId?: string;
+    timeLimitSeconds?: string;
+    rewardXp?: string;
   }>();
 
   const parsedDifficulty: Difficulty =
@@ -21,6 +33,14 @@ export default function QuizSessionRoute() {
   const validCount =
     Number.isFinite(parsedCount) && parsedCount > 0 ? Math.min(30, parsedCount) : 10;
 
+  const parsedTimeLimit = Number(timeLimitSeconds);
+  const validTimeLimit =
+    Number.isFinite(parsedTimeLimit) && parsedTimeLimit > 0 ? parsedTimeLimit : undefined;
+
+  const parsedReward = Number(rewardXp);
+  const validReward =
+    Number.isFinite(parsedReward) && parsedReward > 0 ? parsedReward : undefined;
+
   return (
     <QuizSessionScreen
       categoryId={categoryId ?? 'all'}
@@ -28,6 +48,9 @@ export default function QuizSessionRoute() {
       difficulty={parsedDifficulty}
       questionCount={validCount}
       title={title}
+      challengeId={challengeId}
+      timeLimitSeconds={validTimeLimit}
+      rewardXp={validReward}
     />
   );
 }

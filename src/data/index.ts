@@ -1,3 +1,9 @@
+export {
+  ALL_CHALLENGES,
+  DAILY_CULTURAL_CHALLENGE,
+  TODAY_DATE_KEY,
+  TOPIC_CHALLENGES,
+} from './challenges';
 export { LEARNING_TOPICS } from './learning-content';
 export {
   ACHIEVEMENTS,
