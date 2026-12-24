@@ -1,0 +1,7 @@
+export {
+  DAILY_CHALLENGE,
+  FEATURED_QUIZZES,
+  PHASE_ROADMAP,
+  QUIZ_CATEGORIES,
+  USER_STATS,
+} from './mock-quizzes';

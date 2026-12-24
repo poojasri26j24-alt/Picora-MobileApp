@@ -3,20 +3,15 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Radius, Spacing, Typography } from '@/constants/theme';
+import { Radius, Spacing, Typography } from '@/constants';
 import { useTheme } from '@/hooks/use-theme';
-import type { Difficulty, FeaturedQuiz } from '@/types/quiz';
+import type { FeaturedQuiz } from '@/types';
+import { formatMinutes, formatXp, getDifficultyBadgeVariant } from '@/utils';
 
 export type QuizPreviewModalProps = {
   quiz: FeaturedQuiz | null;
   onClose: () => void;
 };
-
-function difficultyVariant(difficulty: Difficulty) {
-  if (difficulty === 'Easy') return 'accent' as const;
-  if (difficulty === 'Medium') return 'warning' as const;
-  return 'danger' as const;
-}
 
 export function QuizPreviewModal({ quiz, onClose }: QuizPreviewModalProps) {
   const theme = useTheme();
@@ -35,7 +30,10 @@ export function QuizPreviewModal({ quiz, onClose }: QuizPreviewModalProps) {
               <View style={styles.topRow}>
                 <View style={styles.badges}>
                   <Badge label={quiz.categoryName} variant="primary" />
-                  <Badge label={quiz.difficulty} variant={difficultyVariant(quiz.difficulty)} />
+                  <Badge
+                    label={quiz.difficulty}
+                    variant={getDifficultyBadgeVariant(quiz.difficulty)}
+                  />
                 </View>
                 <Pressable
                   accessibilityLabel="Close quiz preview"
@@ -69,14 +67,14 @@ export function QuizPreviewModal({ quiz, onClose }: QuizPreviewModalProps) {
                 <View style={[styles.divider, { backgroundColor: theme.cardBorder }]} />
                 <View style={styles.statItem}>
                   <Text style={[styles.statValue, { color: theme.text }]}>
-                    {quiz.durationMinutes} min
+                    {formatMinutes(quiz.durationMinutes)}
                   </Text>
                   <Text style={[styles.statLabel, { color: theme.textMuted }]}>Est. Time</Text>
                 </View>
                 <View style={[styles.divider, { backgroundColor: theme.cardBorder }]} />
                 <View style={styles.statItem}>
                   <Text style={[styles.statValue, { color: theme.primary }]}>
-                    +{quiz.xpReward} XP
+                    {formatXp(quiz.xpReward)}
                   </Text>
                   <Text style={[styles.statLabel, { color: theme.textMuted }]}>Reward</Text>
                 </View>
