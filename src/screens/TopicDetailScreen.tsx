@@ -31,8 +31,10 @@ export function TopicDetailScreen({ topicId }: TopicDetailScreenProps) {
   const {
     isBookmarked,
     isCompleted,
+    isLiked,
     toggleBookmark,
     toggleCompleted,
+    toggleLike,
     recordRecentlyViewed,
   } = useLibraryStore();
 
@@ -69,6 +71,7 @@ export function TopicDetailScreen({ topicId }: TopicDetailScreenProps) {
 
   const saved = isBookmarked(topic.id);
   const completed = isCompleted(topic.id);
+  const liked = isLiked(topic.id);
   const heroImage = AppAssets.cultureImages[category.id] ?? AppAssets.appIcon;
 
   const navigateToTopic = (target: LearningTopic) => {
@@ -120,28 +123,53 @@ export function TopicDetailScreen({ topicId }: TopicDetailScreenProps) {
               </Text>
             </Pressable>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={saved ? 'Remove bookmark' : 'Save topic'}
-              onPress={() => toggleBookmark(topic.id)}
-              style={({ pressed }) => [
-                styles.iconAction,
-                {
-                  backgroundColor: saved ? theme.primaryMuted : theme.card,
-                  borderColor: saved ? theme.primary : theme.cardBorder,
-                },
-                pressed && styles.pressed,
-              ]}>
-              <SymbolView
-                name={
-                  saved
-                    ? { ios: 'bookmark.fill', android: 'bookmark_added', web: 'bookmark_added' }
-                    : { ios: 'bookmark', android: 'bookmark_add', web: 'bookmark_add' }
-                }
-                size={19}
-                tintColor={saved ? theme.primary : theme.text}
-              />
-            </Pressable>
+            <View style={styles.topActionsRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={liked ? 'Unlike topic' : 'Like topic'}
+                onPress={() => toggleLike(topic.id)}
+                style={({ pressed }) => [
+                  styles.iconAction,
+                  {
+                    backgroundColor: liked ? theme.dangerMuted : theme.card,
+                    borderColor: liked ? theme.danger : theme.cardBorder,
+                  },
+                  pressed && styles.pressed,
+                ]}>
+                <SymbolView
+                  name={
+                    liked
+                      ? { ios: 'heart.fill', android: 'favorite', web: 'favorite' }
+                      : { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }
+                  }
+                  size={19}
+                  tintColor={liked ? theme.danger : theme.text}
+                />
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={saved ? 'Remove bookmark' : 'Save topic'}
+                onPress={() => toggleBookmark(topic.id)}
+                style={({ pressed }) => [
+                  styles.iconAction,
+                  {
+                    backgroundColor: saved ? theme.primaryMuted : theme.card,
+                    borderColor: saved ? theme.primary : theme.cardBorder,
+                  },
+                  pressed && styles.pressed,
+                ]}>
+                <SymbolView
+                  name={
+                    saved
+                      ? { ios: 'bookmark.fill', android: 'bookmark_added', web: 'bookmark_added' }
+                      : { ios: 'bookmark', android: 'bookmark_add', web: 'bookmark_add' }
+                  }
+                  size={19}
+                  tintColor={saved ? theme.primary : theme.text}
+                />
+              </Pressable>
+            </View>
           </View>
 
           {/* Cultural Hero Image */}
@@ -405,6 +433,11 @@ const styles = StyleSheet.create({
   backLabel: {
     ...Typography.bodyMedium,
     flexShrink: 1,
+  },
+  topActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.oneHalf,
   },
   iconAction: {
     width: 40,

@@ -29,7 +29,7 @@ import {
   WEEKLY_ACTIVITY,
 } from '@/data';
 import { useQuizzes, useResponsive } from '@/hooks';
-import { useAppTheme, useChallengeStore } from '@/stores';
+import { useAppTheme, useChallengeStore, useUserProfile } from '@/stores';
 import {
   clampProgress,
   formatDurationSeconds,
@@ -42,6 +42,7 @@ const MAX_WEEKLY_XP = Math.max(...WEEKLY_ACTIVITY.map((entry) => entry.xp));
 
 export function HomeScreen() {
   const { colors: theme, isDark } = useAppTheme();
+  const { profile } = useUserProfile();
   const { totalPoints, streakDays, accuracyPercent, isChallengeCompleted } = useChallengeStore();
   const { horizontalPadding, categoryColumns, sectionGap, isTablet } = useResponsive();
   const insets = useSafeAreaInsets();
@@ -98,12 +99,10 @@ export function HomeScreen() {
                 onPress={() => router.push('/profile')}
                 style={({ pressed }) => [
                   styles.avatar,
-                  { backgroundColor: theme.primaryMuted, borderColor: theme.primary },
+                  { backgroundColor: profile.avatarColor },
                   pressed && styles.pressed,
                 ]}>
-                <Text style={[styles.avatarText, { color: theme.primary }]}>
-                  {userStats.initials}
-                </Text>
+                <Text style={styles.avatarText}>{profile.initials}</Text>
               </Pressable>
             </View>
           </View>
@@ -114,7 +113,7 @@ export function HomeScreen() {
               LEVEL {userStats.level} • HOME DASHBOARD
             </Text>
             <Text style={[styles.displayTitle, { color: theme.text }]}>
-              Welcome back, {userStats.displayName}
+              Welcome back, {profile.displayName}
             </Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
               Explore culture, learn something new, and keep your streak glowing today.
@@ -538,12 +537,12 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: Radius.pill,
-    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
     ...Typography.caption,
+    color: '#FFFFFF',
     fontWeight: '800',
   },
   greetingBlock: {

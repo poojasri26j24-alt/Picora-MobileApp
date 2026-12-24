@@ -4,6 +4,8 @@ export { Button } from './button';
 export type { ButtonProps, ButtonVariant } from './button';
 export { SurfaceCard } from './card';
 export type { SurfaceCardProps } from './card';
+export { EditProfileModal } from './edit-profile-modal';
+export type { EditProfileModalProps } from './edit-profile-modal';
 export { ProgressBar } from './progress-bar';
 export type { ProgressBarProps } from './progress-bar';
 export { QuizPreviewModal } from './quiz-preview-modal';
