@@ -5,7 +5,10 @@ export {
   ProgressBar,
   QuizoraLogo,
   QuizPreviewModal,
+  SectionHeader,
   SurfaceCard,
+  ThemeIconButton,
+  ThemeSegmentedControl,
 } from './ui';
 export type {
   BadgeProps,
@@ -15,5 +18,6 @@ export type {
   ProgressBarProps,
   QuizoraLogoProps,
   QuizPreviewModalProps,
+  SectionHeaderProps,
   SurfaceCardProps,
 } from './ui';

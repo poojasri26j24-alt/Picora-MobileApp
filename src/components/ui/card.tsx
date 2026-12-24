@@ -1,23 +1,35 @@
 import { StyleSheet, View, type ViewProps } from 'react-native';
 
-import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { getElevation, Radius, Spacing } from '@/constants';
+import { useAppTheme } from '@/stores/theme-store';
 
 export type SurfaceCardProps = ViewProps & {
   padded?: boolean;
+  variant?: 'default' | 'elevated' | 'tinted';
 };
 
-export function SurfaceCard({ style, padded = true, ...rest }: SurfaceCardProps) {
-  const theme = useTheme();
+export function SurfaceCard({
+  style,
+  padded = true,
+  variant = 'default',
+  ...rest
+}: SurfaceCardProps) {
+  const { colors, isDark } = useAppTheme();
+
+  const surfaceStyle =
+    variant === 'tinted'
+      ? { backgroundColor: colors.backgroundElement, borderColor: 'transparent' }
+      : { backgroundColor: colors.card, borderColor: colors.cardBorder };
+
+  const elevationStyle =
+    variant === 'elevated' ? getElevation('md', isDark) : variant === 'default' ? getElevation('sm', isDark) : undefined;
 
   return (
     <View
       style={[
         styles.card,
-        {
-          backgroundColor: theme.card,
-          borderColor: theme.cardBorder,
-        },
+        surfaceStyle,
+        elevationStyle,
         padded && styles.padded,
         style,
       ]}
@@ -30,9 +42,8 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: Radius.lg,
     borderWidth: 1,
-    overflow: 'hidden',
   },
   padded: {
-    padding: Spacing.three,
+    padding: Spacing.threeHalf,
   },
 });

@@ -10,3 +10,6 @@ export { QuizPreviewModal } from './quiz-preview-modal';
 export type { QuizPreviewModalProps } from './quiz-preview-modal';
 export { QuizoraLogo } from './quizora-logo';
 export type { QuizoraLogoProps } from './quizora-logo';
+export { SectionHeader } from './section-header';
+export type { SectionHeaderProps } from './section-header';
+export { ThemeIconButton, ThemeSegmentedControl } from './theme-toggle';

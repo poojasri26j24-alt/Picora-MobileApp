@@ -10,8 +10,8 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { QuizoraLogo } from '@/components/ui/quizora-logo';
-import { MaxContentWidth, Radius, Spacing, Typography } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { getElevation, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
+import { useAppTheme } from '@/stores';
 
 export default function AppTabs() {
   return (
@@ -35,7 +35,7 @@ type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
   Pick<ComponentProps<typeof Pressable>, 'ref'>;
 
 export function TabButton({ children, isFocused, ...props }: TabButtonProps) {
-  const theme = useTheme();
+  const { colors } = useAppTheme();
 
   return (
     <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
@@ -43,13 +43,13 @@ export function TabButton({ children, isFocused, ...props }: TabButtonProps) {
         style={[
           styles.tabButtonView,
           {
-            backgroundColor: isFocused ? theme.primaryMuted : 'transparent',
+            backgroundColor: isFocused ? colors.primaryMuted : 'transparent',
           },
         ]}>
         <Text
           style={[
             Typography.bodyMedium,
-            { color: isFocused ? theme.primary : theme.textSecondary },
+            { color: isFocused ? colors.primary : colors.textSecondary },
           ]}>
           {children}
         </Text>
@@ -59,14 +59,15 @@ export function TabButton({ children, isFocused, ...props }: TabButtonProps) {
 }
 
 export function CustomTabList(props: TabListProps) {
-  const theme = useTheme();
+  const { colors, isDark } = useAppTheme();
 
   return (
     <View {...props} style={styles.tabListContainer}>
       <View
         style={[
           styles.innerContainer,
-          { backgroundColor: theme.card, borderColor: theme.cardBorder },
+          getElevation('md', isDark),
+          { backgroundColor: colors.card, borderColor: colors.cardBorder },
         ]}>
         <View style={styles.brandSlot}>
           <QuizoraLogo size="sm" />
@@ -80,9 +81,9 @@ export function CustomTabList(props: TabListProps) {
 const styles = StyleSheet.create({
   tabListContainer: {
     position: 'absolute',
-    bottom: Spacing.three,
+    bottom: Spacing.threeHalf,
     width: '100%',
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: Spacing.threeHalf,
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
@@ -108,11 +109,11 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.78,
   },
   tabButtonView: {
-    paddingVertical: Spacing.one + 2,
-    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.threeHalf,
     borderRadius: Radius.pill,
   },
 });

@@ -1,7 +1,9 @@
 export {
   BottomTabInset,
+  Breakpoints,
   Colors,
   Fonts,
+  getElevation,
   MaxContentWidth,
   Radius,
   Spacing,
