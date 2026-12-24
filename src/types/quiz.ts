@@ -1,7 +1,15 @@
 import type { AndroidSymbol } from 'expo-symbols';
 import type { SFSymbol } from 'sf-symbols-typescript';
 
-export type Difficulty = 'Easy' | 'Medium' | 'Hard';
+export type Difficulty = 'Easy' | 'Moderate' | 'Hard';
+export type QuizQuestionCount = 10 | 20 | 30;
+
+export type QuizConfigSelection = {
+  categoryId: string; // 'all' or a specific QuizCategory id
+  topicId: string; // 'all' or a specific LearningTopic id
+  difficulty: Difficulty;
+  questionCount: QuizQuestionCount;
+};
 
 export type SymbolName = {
   ios: SFSymbol;

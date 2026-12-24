@@ -3,7 +3,7 @@ import type { Difficulty, FeaturedQuiz, QuizCategory } from '@/types';
 
 export function getDifficultyBadgeVariant(difficulty: Difficulty): BadgeVariant {
   if (difficulty === 'Easy') return 'accent';
-  if (difficulty === 'Medium') return 'warning';
+  if (difficulty === 'Moderate') return 'warning';
   return 'danger';
 }
 

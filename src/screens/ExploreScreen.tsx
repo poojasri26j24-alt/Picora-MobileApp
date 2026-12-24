@@ -198,7 +198,7 @@ export function ExploreScreen() {
 
               <View style={styles.badgeShowcase}>
                 <Badge label="Easy" variant="accent" />
-                <Badge label="Medium" variant="warning" />
+                <Badge label="Moderate" variant="warning" />
                 <Badge label="Hard" variant="danger" />
                 <Badge label="Info" variant="info" />
               </View>

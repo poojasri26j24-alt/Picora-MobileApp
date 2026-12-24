@@ -8,6 +8,8 @@ export type {
   FeaturedQuiz,
   PopularTopic,
   QuizCategory,
+  QuizConfigSelection,
+  QuizQuestionCount,
   SymbolName,
   UserStats,
 } from './quiz';
