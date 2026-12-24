@@ -154,6 +154,15 @@ export function QuizSessionScreen({
       awardStandardQuizPoints(xpEarned);
     }
 
+    const persistedAnswers = questions
+      .filter((q) => answers[q.id] !== undefined)
+      .map((q) => ({
+        questionId: q.id,
+        selectedIndex: answers[q.id],
+        correctIndex: q.correctIndex,
+        isCorrect: answers[q.id] === q.correctIndex,
+      }));
+
     recordQuizOutcome({
       title: headerTitle,
       categoryId,
@@ -164,6 +173,7 @@ export function QuizSessionScreen({
       xpEarned: finalXp,
       timeTakenSeconds: finalElapsed,
       isChallenge: Boolean(challengeId),
+      answers: persistedAnswers,
     });
 
     setAwardedXp(finalXp);

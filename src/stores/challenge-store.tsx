@@ -2,12 +2,14 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
 
 import { ALL_CHALLENGES, QUIZ_CATEGORIES, TODAY_DATE_KEY } from '@/data';
+import { persistence, type PersistedAnswerRow } from '@/database';
 import type {
   AchievementBadge,
   CompletedChallengeRecord,
@@ -38,94 +40,8 @@ export type QuizOutcomeInput = {
   xpEarned: number;
   timeTakenSeconds: number;
   isChallenge?: boolean;
+  answers?: PersistedAnswerRow[];
 };
-
-const INITIAL_QUIZ_HISTORY: QuizHistoryEntry[] = [
-  {
-    id: 'hist-1',
-    title: 'Tamil Culture & Sangam Classics',
-    categoryId: 'tamil-culture',
-    categoryName: 'Tamil Culture',
-    difficulty: 'Moderate',
-    score: 9,
-    totalQuestions: 10,
-    incorrectCount: 1,
-    accuracyPercent: 90,
-    xpEarned: 130,
-    timeTakenSeconds: 142,
-    completedAt: '2026-12-24T10:15:00.000Z',
-  },
-  {
-    id: 'hist-2',
-    title: 'Monuments & Temple Wonders',
-    categoryId: 'monuments-architecture',
-    categoryName: 'Monuments & Architecture',
-    difficulty: 'Hard',
-    score: 8,
-    totalQuestions: 10,
-    incorrectCount: 2,
-    accuracyPercent: 80,
-    xpEarned: 144,
-    timeTakenSeconds: 168,
-    completedAt: '2026-12-23T17:40:00.000Z',
-  },
-  {
-    id: 'hist-3',
-    title: 'Festivals of India & Light',
-    categoryId: 'festivals',
-    categoryName: 'Festivals',
-    difficulty: 'Easy',
-    score: 9,
-    totalQuestions: 10,
-    incorrectCount: 1,
-    accuracyPercent: 90,
-    xpEarned: 90,
-    timeTakenSeconds: 112,
-    completedAt: '2026-12-22T15:10:00.000Z',
-  },
-  {
-    id: 'hist-4',
-    title: 'Cultural Pluralism & Syncretism',
-    categoryId: 'indian-culture',
-    categoryName: 'Indian Culture',
-    difficulty: 'Moderate',
-    score: 7,
-    totalQuestions: 10,
-    incorrectCount: 3,
-    accuracyPercent: 70,
-    xpEarned: 110,
-    timeTakenSeconds: 155,
-    completedAt: '2026-12-21T11:20:00.000Z',
-  },
-  {
-    id: 'hist-5',
-    title: 'World Culture & Global Heritage',
-    categoryId: 'world-culture',
-    categoryName: 'World Culture',
-    difficulty: 'Moderate',
-    score: 6,
-    totalQuestions: 10,
-    incorrectCount: 4,
-    accuracyPercent: 60,
-    xpEarned: 95,
-    timeTakenSeconds: 174,
-    completedAt: '2026-12-20T09:45:00.000Z',
-  },
-  {
-    id: 'hist-6',
-    title: 'Languages, Scripts & Literature',
-    categoryId: 'languages-literature',
-    categoryName: 'Languages & Literature',
-    difficulty: 'Easy',
-    score: 8,
-    totalQuestions: 10,
-    incorrectCount: 2,
-    accuracyPercent: 80,
-    xpEarned: 85,
-    timeTakenSeconds: 118,
-    completedAt: '2026-12-19T18:30:00.000Z',
-  },
-];
 
 type ChallengeStoreContextValue = {
   totalPoints: number;
@@ -152,10 +68,27 @@ const ChallengeStoreContext = createContext<ChallengeStoreContextValue | null>(n
 export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
   const [totalPoints, setTotalPoints] = useState<number>(1240);
   const [streakDays, setStreakDays] = useState<number>(7);
-  const [quizHistory, setQuizHistory] = useState<QuizHistoryEntry[]>(INITIAL_QUIZ_HISTORY);
+  const [quizHistory, setQuizHistory] = useState<QuizHistoryEntry[]>([]);
   const [completedChallenges, setCompletedChallenges] = useState<
     Record<string, CompletedChallengeRecord>
   >({});
+
+  useEffect(() => {
+    let active = true;
+    persistence
+      .initialize()
+      .then((snapshot) => {
+        if (!active) return;
+        setTotalPoints(snapshot.profile.totalPoints);
+        setStreakDays(snapshot.profile.streakDays);
+        setQuizHistory(snapshot.quizHistory);
+        setCompletedChallenges(snapshot.completedChallenges);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const totalQuizzesTaken = quizHistory.length;
   const correctAnswers = useMemo(
@@ -204,6 +137,9 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
     };
 
     setQuizHistory((prev) => [entry, ...prev]);
+    persistence
+      .saveQuizAttemptWithAnswers(entry, outcome.answers ?? [])
+      .catch(() => undefined);
   }, []);
 
   const recordChallengeCompletion = useCallback(
@@ -227,33 +163,45 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
         completedAt: new Date().toISOString(),
       };
 
+      const challenge = ALL_CHALLENGES.find((c) => c.id === input.challengeId);
+      const isTodayDaily = challenge?.kind === 'daily' && challenge.dateKey === TODAY_DATE_KEY;
+      const nextPoints = totalPoints + input.baseXpReward;
+      const nextStreak = isTodayDaily ? streakDays + 1 : streakDays;
+
       setCompletedChallenges((prev) => ({
         ...prev,
         [input.challengeId]: record,
       }));
-      setTotalPoints((prev) => prev + input.baseXpReward);
-
-      const challenge = ALL_CHALLENGES.find((c) => c.id === input.challengeId);
-      if (challenge?.kind === 'daily' && challenge.dateKey === TODAY_DATE_KEY) {
-        setStreakDays((prev) => prev + 1);
+      setTotalPoints(nextPoints);
+      if (isTodayDaily) {
+        setStreakDays(nextStreak);
       }
+
+      persistence.saveCompletedChallenge(record).catch(() => undefined);
+      persistence.savePointsAndStreak(nextPoints, nextStreak).catch(() => undefined);
 
       return { xpAwarded: input.baseXpReward, duplicateBlocked: false };
     },
-    [completedChallenges],
+    [completedChallenges, streakDays, totalPoints],
   );
 
-  const awardStandardQuizPoints = useCallback((xp: number) => {
-    if (xp > 0) {
-      setTotalPoints((prev) => prev + xp);
-    }
-  }, []);
+  const awardStandardQuizPoints = useCallback(
+    (xp: number) => {
+      if (xp > 0) {
+        const nextPoints = totalPoints + xp;
+        setTotalPoints(nextPoints);
+        persistence.savePointsAndStreak(nextPoints, streakDays).catch(() => undefined);
+      }
+    },
+    [streakDays, totalPoints],
+  );
 
   const resetProgress = useCallback(() => {
     setTotalPoints(0);
     setStreakDays(0);
     setQuizHistory([]);
     setCompletedChallenges({});
+    persistence.resetProgress().catch(() => undefined);
   }, []);
 
   const completedChallengeCount = Object.keys(completedChallenges).length;
@@ -316,12 +264,14 @@ export function ChallengeStoreProvider({ children }: { children: ReactNode }) {
         progressLabel: `${Math.min(completedChallengeCount, 3)}/3 done`,
       },
     ];
-  }, [
-    completedChallengeCount,
-    isChallengeCompleted,
-    quizHistory,
-    streakDays,
-  ]);
+  }, [completedChallengeCount, isChallengeCompleted, quizHistory, streakDays]);
+
+  useEffect(() => {
+    const unlockedIds = achievements.filter((item) => item.unlocked).map((item) => item.id);
+    if (unlockedIds.length > 0) {
+      persistence.syncUnlockedAchievements(unlockedIds).catch(() => undefined);
+    }
+  }, [achievements]);
 
   const value = useMemo<ChallengeStoreContextValue>(
     () => ({

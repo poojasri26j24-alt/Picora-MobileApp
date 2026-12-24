@@ -1,6 +1,16 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { Colors, type ColorPalette } from '@/constants';
+import { persistence } from '@/database';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import type { ResolvedColorScheme, ThemeMode } from '@/types';
 
@@ -17,7 +27,42 @@ const ThemeStoreContext = createContext<ThemeStoreContextValue | null>(null);
 
 export function ThemeStoreProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
-  const [mode, setMode] = useState<ThemeMode>('system');
+  const [mode, setModeState] = useState<ThemeMode>('system');
+  const snapshotRef = useRef<{
+    soundEffectsEnabled: boolean;
+    tactileFeedbackEnabled: boolean;
+    dailyReminderEnabled: boolean;
+    streakAlertsEnabled: boolean;
+    achievementAlertsEnabled: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    persistence
+      .initialize()
+      .then((snapshot) => {
+        if (!active) return;
+        snapshotRef.current = snapshot.settings;
+        setModeState(snapshot.settings.themeMode);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const setMode = useCallback((nextMode: ThemeMode) => {
+    setModeState(nextMode);
+    persistence
+      .initialize()
+      .then((snapshot) => {
+        const base = snapshotRef.current ?? snapshot.settings;
+        const updated = { ...base, themeMode: nextMode };
+        snapshotRef.current = updated;
+        return persistence.saveSettings(updated);
+      })
+      .catch(() => undefined);
+  }, []);
 
   const resolvedScheme: ResolvedColorScheme =
     mode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : mode;
@@ -25,12 +70,10 @@ export function ThemeStoreProvider({ children }: { children: ReactNode }) {
   const isDark = resolvedScheme === 'dark';
 
   const toggleTheme = useCallback(() => {
-    setMode((current) => {
-      const active: ResolvedColorScheme =
-        current === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : current;
-      return active === 'dark' ? 'light' : 'dark';
-    });
-  }, [systemScheme]);
+    const active: ResolvedColorScheme =
+      mode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : mode;
+    setMode(active === 'dark' ? 'light' : 'dark');
+  }, [mode, setMode, systemScheme]);
 
   const value = useMemo<ThemeStoreContextValue>(
     () => ({
@@ -41,7 +84,7 @@ export function ThemeStoreProvider({ children }: { children: ReactNode }) {
       setMode,
       toggleTheme,
     }),
-    [mode, resolvedScheme, isDark, toggleTheme],
+    [mode, resolvedScheme, isDark, setMode, toggleTheme],
   );
 
   return <ThemeStoreContext.Provider value={value}>{children}</ThemeStoreContext.Provider>;

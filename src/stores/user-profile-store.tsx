@@ -2,10 +2,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
+
+import { persistence } from '@/database';
 
 export const AVATAR_COLORS = [
   '#5B4BFF',
@@ -51,16 +54,44 @@ const UserProfileContext = createContext<UserProfileContextValue | null>(null);
 export function UserProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile>(INITIAL_PROFILE);
 
+  useEffect(() => {
+    let active = true;
+    persistence
+      .initialize()
+      .then((snapshot) => {
+        if (!active) return;
+        setProfile({
+          displayName: snapshot.profile.displayName,
+          email: snapshot.profile.email,
+          avatarColor: snapshot.profile.avatarColor,
+          initials: snapshot.profile.initials,
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const updateProfile = useCallback(
     (updates: { displayName: string; email: string; avatarColor: string }) => {
       const cleanName = updates.displayName.trim() || INITIAL_PROFILE.displayName;
       const cleanEmail = updates.email.trim() || INITIAL_PROFILE.email;
+      const initials = computeInitials(cleanName);
       setProfile({
         displayName: cleanName,
         email: cleanEmail,
         avatarColor: updates.avatarColor,
-        initials: computeInitials(cleanName),
+        initials,
       });
+      persistence
+        .saveProfileInfo({
+          displayName: cleanName,
+          email: cleanEmail,
+          avatarColor: updates.avatarColor,
+          initials,
+        })
+        .catch(() => undefined);
     },
     [],
   );
