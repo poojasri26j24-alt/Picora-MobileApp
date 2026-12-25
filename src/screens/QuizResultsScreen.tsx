@@ -5,7 +5,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, Button, ProgressBar, SurfaceCard } from '@/components';
-import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
+import { MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
 import { useResponsive } from '@/hooks';
 import { useAppTheme } from '@/stores';
 import type { Difficulty, QuizQuestion } from '@/types';
@@ -78,7 +78,7 @@ export function QuizResultsScreen({
   }, [answers, questions, reviewFilter]);
 
   const bottomPadding =
-    (Platform.OS === 'web' ? 96 : insets.bottom + BottomTabInset) + Spacing.four;
+    (Platform.OS === 'web' ? Spacing.six : Math.max(insets.bottom, Spacing.three)) + Spacing.four;
 
   const performanceMessage =
     summary.accuracy >= 80
@@ -248,31 +248,59 @@ export function QuizResultsScreen({
             </SurfaceCard>
           </View>
 
-          {/* Action Buttons: Retry & Review Answers */}
-          <View style={styles.actionsRow}>
+          {/* What Would You Like To Do Next? */}
+          <SurfaceCard variant="elevated" style={styles.nextStepsCard}>
+            <View style={styles.nextStepsHeader}>
+              <Text style={[styles.nextStepsTitle, { color: theme.text }]}>
+                What would you like to do next?
+              </Text>
+              <Text style={[styles.nextStepsSubtitle, { color: theme.textSecondary }]}>
+                Choose your next step below or review your answers.
+              </Text>
+            </View>
+
+            <View style={styles.actionsRow}>
+              <Button
+                label="Retry Quiz"
+                variant="primary"
+                icon={{ ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' }}
+                onPress={onRetry}
+                style={styles.actionBtn}
+              />
+              <Button
+                label="Explore Quizzes"
+                variant="secondary"
+                icon={{ ios: 'square.grid.2x2', android: 'grid_view', web: 'grid_view' }}
+                onPress={() => router.replace('/quiz')}
+                style={styles.actionBtn}
+              />
+            </View>
+
+            <View style={styles.actionsRow}>
+              <Button
+                label="View Progress"
+                variant="secondary"
+                icon={{ ios: 'chart.line.uptrend.xyaxis', android: 'trending_up', web: 'trending_up' }}
+                onPress={() => router.replace('/progress')}
+                style={styles.actionBtn}
+              />
+              <Button
+                label="Return Home"
+                variant="secondary"
+                icon={{ ios: 'house.fill', android: 'home', web: 'home' }}
+                onPress={() => router.replace('/')}
+                style={styles.actionBtn}
+              />
+            </View>
+
             <Button
-              label="Retry Quiz"
-              variant="primary"
-              icon={{ ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' }}
-              onPress={onRetry}
-              style={styles.actionBtn}
-            />
-            <Button
-              label={showReview ? 'Hide Review' : 'Review Answers'}
-              variant="secondary"
+              label={showReview ? 'Hide Answer Review' : 'Review Answers & Explanations'}
+              variant="ghost"
               icon={{ ios: 'eye.fill', android: 'visibility', web: 'visibility' }}
               onPress={() => setShowReview((current) => !current)}
-              style={styles.actionBtn}
+              fullWidth
             />
-          </View>
-
-          <Button
-            label="View Progress & Charts"
-            variant="ghost"
-            icon={{ ios: 'chart.line.uptrend.xyaxis', android: 'trending_up', web: 'trending_up' }}
-            onPress={() => router.replace('/progress')}
-            fullWidth
-          />
+          </SurfaceCard>
 
           {/* Detailed Answer Review */}
           {showReview ? (
@@ -422,6 +450,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.four,
+  },
+  nextStepsCard: {
+    gap: Spacing.twoHalf,
+    padding: Spacing.threeHalf,
+  },
+  nextStepsHeader: {
+    gap: Spacing.half,
+  },
+  nextStepsTitle: {
+    ...Typography.heading,
+  },
+  nextStepsSubtitle: {
+    ...Typography.caption,
   },
   trophyCircle: {
     width: 68,

@@ -98,8 +98,9 @@ export function QuizPreviewModal({ quiz, onClose, onStart }: QuizPreviewModalPro
                   icon={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
                   fullWidth
                   onPress={() => {
+                    const selected = quiz;
                     onClose();
-                    onStart(quiz);
+                    setTimeout(() => onStart(selected), 60);
                   }}
                 />
               ) : (

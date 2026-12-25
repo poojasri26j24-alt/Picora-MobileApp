@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Badge, Button, ProgressBar, SurfaceCard } from '@/components';
-import { BottomTabInset, MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
+import { Badge, Button, ConfirmDialog, ProgressBar, SurfaceCard } from '@/components';
+import { MaxContentWidth, Radius, Spacing, Typography } from '@/constants';
 import { useResponsive } from '@/hooks';
 import { QuizResultsScreen } from '@/screens/QuizResultsScreen';
 import { learningService, quizService, statsService } from '@/services';
@@ -54,6 +54,20 @@ export function QuizSessionScreen({
   const [awardedXp, setAwardedXp] = useState(0);
   const [duplicateRewardBlocked, setDuplicateRewardBlocked] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [confirmExitVisible, setConfirmExitVisible] = useState(false);
+  const [confirmSubmitVisible, setConfirmSubmitVisible] = useState(false);
+
+  useEffect(() => {
+    setCurrentIndex(0);
+    setAnswers({});
+    setElapsedSeconds(0);
+    setTimeTakenSeconds(0);
+    setAwardedXp(0);
+    setDuplicateRewardBlocked(false);
+    setIsSubmitted(false);
+    setConfirmExitVisible(false);
+    setConfirmSubmitVisible(false);
+  }, [categoryId, topicId, difficulty, questionCount, challengeId]);
 
   const questions = useMemo(
     () =>
@@ -222,11 +236,38 @@ export function QuizSessionScreen({
     setAwardedXp(0);
     setDuplicateRewardBlocked(false);
     setIsSubmitted(false);
+    setConfirmExitVisible(false);
+    setConfirmSubmitVisible(false);
     setAttemptSeed((seed) => seed + 1);
   };
 
+  const exitSession = () => {
+    setConfirmExitVisible(false);
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/quiz');
+    }
+  };
+
+  const handleRequestExit = () => {
+    if (answeredCount > 0 && !isSubmitted) {
+      setConfirmExitVisible(true);
+      return;
+    }
+    exitSession();
+  };
+
+  const handleRequestFinish = () => {
+    if (answeredCount < totalCount) {
+      setConfirmSubmitVisible(true);
+      return;
+    }
+    handleFinishQuiz();
+  };
+
   const bottomPadding =
-    (Platform.OS === 'web' ? 96 : insets.bottom + BottomTabInset) + Spacing.four;
+    (Platform.OS === 'web' ? Spacing.six : Math.max(insets.bottom, Spacing.three)) + Spacing.four;
 
   if (!currentQuestion) {
     return (
@@ -280,7 +321,7 @@ export function QuizSessionScreen({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Exit quiz"
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/quiz'))}
+              onPress={handleRequestExit}
               style={({ pressed }) => [
                 styles.exitButton,
                 { backgroundColor: theme.card, borderColor: theme.cardBorder },
@@ -317,6 +358,19 @@ export function QuizSessionScreen({
                 </Text>
               </View>
               <Badge label={`${answeredCount}/${totalCount}`} variant="primary" />
+              {answeredCount > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Submit quiz"
+                  onPress={handleRequestFinish}
+                  style={({ pressed }) => [
+                    styles.submitPill,
+                    { backgroundColor: theme.accent },
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={styles.submitPillText}>Finish</Text>
+                </Pressable>
+              ) : null}
             </View>
           </View>
 
@@ -568,20 +622,43 @@ export function QuizSessionScreen({
               />
             ) : (
               <Button
-                label="View Results"
+                label="Submit Quiz"
                 variant="primary"
                 icon={{
                   ios: 'checkmark.circle.fill',
                   android: 'check_circle',
                   web: 'check_circle',
                 }}
-                onPress={handleFinishQuiz}
+                onPress={handleRequestFinish}
                 style={styles.navBtn}
               />
             )}
           </View>
         </View>
       </ScrollView>
+
+      <ConfirmDialog
+        visible={confirmExitVisible}
+        title="Exit Quiz?"
+        message={`You have answered ${answeredCount} of ${totalCount} questions. Your current attempt will not be saved if you leave now.`}
+        confirmLabel="Exit Quiz"
+        destructive
+        onCancel={() => setConfirmExitVisible(false)}
+        onConfirm={exitSession}
+      />
+
+      <ConfirmDialog
+        visible={confirmSubmitVisible}
+        title="Submit Quiz Now?"
+        message={`You still have ${totalCount - answeredCount} unanswered ${totalCount - answeredCount === 1 ? 'question' : 'questions'}. Do you want to submit and view your results?`}
+        confirmLabel="Submit Quiz"
+        destructive={false}
+        onCancel={() => setConfirmSubmitVisible(false)}
+        onConfirm={() => {
+          setConfirmSubmitVisible(false);
+          handleFinishQuiz();
+        }}
+      />
     </View>
   );
 }
@@ -634,6 +711,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
+  },
+  submitPill: {
+    paddingHorizontal: Spacing.twoHalf,
+    paddingVertical: Spacing.oneHalf,
+    borderRadius: Radius.pill,
+    minHeight: 34,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  submitPillText: {
+    ...Typography.caption,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   timerPill: {
     flexDirection: 'row',

@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import {
   Tabs,
   TabList,
@@ -15,18 +16,29 @@ import { useAppTheme } from '@/stores';
 import type { SymbolName } from '@/types';
 
 export default function AppTabs() {
+  const pathname = usePathname();
+  const hideTabBar = pathname === '/quiz/session';
+
   return (
     <Tabs>
       <TabSlot style={{ height: '100%' }} />
-      <TabList asChild>
-        <CustomTabList>
+      {hideTabBar ? (
+        <TabList style={{ display: 'none' }}>
           {MAIN_TABS.map((tab) => (
-            <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-              <TabButton icon={tab.icon}>{tab.label}</TabButton>
-            </TabTrigger>
+            <TabTrigger key={tab.name} name={tab.name} href={tab.href} />
           ))}
-        </CustomTabList>
-      </TabList>
+        </TabList>
+      ) : (
+        <TabList asChild>
+          <CustomTabList>
+            {MAIN_TABS.map((tab) => (
+              <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
+                <TabButton icon={tab.icon}>{tab.label}</TabButton>
+              </TabTrigger>
+            ))}
+          </CustomTabList>
+        </TabList>
+      )}
     </Tabs>
   );
 }

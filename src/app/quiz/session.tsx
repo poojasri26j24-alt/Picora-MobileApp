@@ -41,8 +41,11 @@ export default function QuizSessionRoute() {
   const validReward =
     Number.isFinite(parsedReward) && parsedReward > 0 ? parsedReward : undefined;
 
+  const sessionKey = `${categoryId ?? 'all'}-${topicId ?? 'all'}-${parsedDifficulty}-${validCount}-${challengeId ?? 'std'}`;
+
   return (
     <QuizSessionScreen
+      key={sessionKey}
       categoryId={categoryId ?? 'all'}
       topicId={topicId ?? 'all'}
       difficulty={parsedDifficulty}
